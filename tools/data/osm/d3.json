@@ -1,0 +1,170 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-20T13:42:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "relation",
+  "id": 1067532,
+  "tags": {
+    "admin_level": "10",
+    "boundary": "administrative",
+    "name": "Dainavos seniūnija",
+    "name:lt": "Dainavos seniūnija",
+    "name:pl": "starostwo dajnowskie",
+    "type": "boundary",
+    "wikidata": "Q16446827",
+    "wikipedia": "lt:Dainavos seniūnija (Kaunas)"
+  }
+},
+{
+  "type": "relation",
+  "id": 1067536,
+  "tags": {
+    "admin_level": "10",
+    "boundary": "administrative",
+    "name": "Gričiupio seniūnija",
+    "type": "boundary",
+    "wikidata": "Q12656001",
+    "wikipedia": "lt:Gričiupio seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1067573,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Centrum",
+    "boundary": "administrative",
+    "name": "Centro seniūnija",
+    "name:lt": "Centro seniūnija",
+    "name:pl": "starostwo Centrum",
+    "type": "boundary",
+    "wikidata": "Q5062211",
+    "wikipedia": "lt:Centro seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1069506,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Szańce",
+    "boundary": "administrative",
+    "name": "Šančių seniūnija",
+    "name:lt": "Šančių seniūnija",
+    "name:pl": "starostwo Szańce",
+    "type": "boundary",
+    "wikidata": "Q8082717",
+    "wikipedia": "lt:Šančių seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1069527,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Aleksota",
+    "boundary": "administrative",
+    "name": "Aleksoto seniūnija",
+    "name:lt": "Aleksoto seniūnija",
+    "name:pl": "starostwo aleksockie",
+    "type": "boundary",
+    "wikidata": "Q14772846",
+    "wikipedia": "lt:Aleksoto seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1078723,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Poniemoń",
+    "boundary": "administrative",
+    "name": "Panemunės seniūnija",
+    "name:lt": "Panemunės seniūnija",
+    "name:pl": "starostwo poniemońskie",
+    "type": "boundary",
+    "wikidata": "Q571256",
+    "wikipedia": "lt:Panemunės seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1109179,
+  "tags": {
+    "admin_level": "10",
+    "boundary": "administrative",
+    "name": "Šilainių seniūnija",
+    "name:lt": "Šilainių seniūnija",
+    "name:pl": "starostwo Szylany",
+    "type": "boundary",
+    "wikidata": "Q20504335",
+    "wikipedia": "lt:Šilainių seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1109180,
+  "tags": {
+    "admin_level": "10",
+    "boundary": "administrative",
+    "name": "Vilijampolės seniūnija",
+    "name:lt": "Vilijampolės seniūnija",
+    "name:pl": "starostwo wiliampolskie",
+    "type": "boundary",
+    "wikidata": "Q16476198",
+    "wikipedia": "lt:Vilijampolės seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1206648,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Zielona Góra",
+    "boundary": "administrative",
+    "name": "Žaliakalnio seniūnija",
+    "name:lt": "Žaliakalnio seniūnija",
+    "name:pl": "starostwo zielonogórskie",
+    "type": "boundary",
+    "wikidata": "Q595451",
+    "wikipedia": "lt:Žaliakalnio seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1206649,
+  "tags": {
+    "admin_level": "10",
+    "alt_name:pl": "gmina Pietraszuny",
+    "boundary": "administrative",
+    "name": "Petrašiūnų seniūnija",
+    "name:lt": "Petrašiūnų seniūnija",
+    "name:pl": "starostwo pietraszuńskie",
+    "type": "boundary",
+    "wikidata": "Q16469549",
+    "wikipedia": "lt:Petrašiūnų seniūnija"
+  }
+},
+{
+  "type": "relation",
+  "id": 1206650,
+  "tags": {
+    "admin_level": "10",
+    "boundary": "administrative",
+    "name": "Eigulių seniūnija",
+    "name:lt": "Eigulių seniūnija",
+    "name:pl": "starostwo ajgulskie",
+    "type": "boundary",
+    "wikidata": "Q16450321",
+    "wikipedia": "lt:Eigulių seniūnija"
+  }
+}
+
+  ]
+}
