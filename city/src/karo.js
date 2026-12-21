@@ -34,6 +34,8 @@ function kLevel(u, v) {
 }
 const inKaro = (x, z, m = 0) => { if (x < 1540 || x > 1760 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -78 - m && u < 34 + m && v > -66 - m && v < 30 + m; };
 const kTreeSkip = (x, z) => { if (x < 1540 || x > 1850 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -48 && u < 38 && v > -66 && v < 30.5 || KFL.some(f => { const [a, x] = kFl(f, u, v); return a > f.a0 - 0.6 && a < f.a1 + 0.6 && x > -f.up - 0.6 && x < f.n * KST.t + Math.max(f.lo, 1) + 0.6; }) || u > -78 && u <= -48 && v > -67 && v < -34 || [[0, 47, 7], [-22, 40, 5], [-14, 45, 3], [14, 40, 3.5]].some(([a, b, r]) => Math.hypot(u - a, v - b) < r); };
+// the city's own paving would lie over the museum square's granite
+const kPaveSkip = (x, z) => { if (x < 1540 || x > 1760 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -42 && u < 39.5 && v > 4 && v < 32.5; };
 const inKaroGarden = (x, z) => { if (x < 1540 || x > 1760 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -94 && u < 67 && v > -70 && v < 70; };
 // the site (museum, gallery, tower, square) is one level plane; the garden is two lower level terraces with concrete steps
 function kGrade(x, z, h) {
@@ -186,8 +188,8 @@ function buildKaro() {
   const gateM = M({ map: T2.gate, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });
   const dark = M({ color: 0x15171a, roughness: 0.9 });
   const skyM = new THREE.MeshStandardMaterial({ map: T2.sky, transparent: true, depthWrite: false, roughness: 0.08, metalness: 0.5, side: THREE.DoubleSide });
-  const clearG = new THREE.MeshStandardMaterial({ color: 0x9fb8bd, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.05, metalness: 0.4, side: THREE.DoubleSide });
-  const greenG = new THREE.MeshStandardMaterial({ color: 0x4d8a77, transparent: true, opacity: 0.5, depthWrite: false, roughness: 0.06, metalness: 0.35, side: THREE.DoubleSide });
+  const clearG = new THREE.MeshStandardMaterial({ color: 0x9fb8bd, roughnessMap:paneFinish(false).roughnessMap, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.05, metalness: 0.4, side: THREE.DoubleSide });
+  const greenG = new THREE.MeshStandardMaterial({ color: 0x4d8a77, roughnessMap:paneFinish(false).roughnessMap, transparent: true, opacity: 0.38, depthWrite: false, roughness: 0.06, metalness: 0.35, side: THREE.DoubleSide });
   const warm = M({ color: 0xe8d27a, roughness: 0.8, emissive: 0xffd77a, emissiveIntensity: 0.15 + 1.2 * night }); (window.__glow = window.__glow || []).push(warm);
   const lightPanel = M({ color: 0xffffff, emissive: 0xfff1d0, emissiveIntensity: 0.6 });
   const water = new THREE.MeshStandardMaterial({ color: 0x24363a, roughness: 0.04, metalness: 0.5, envMapIntensity: 1.2 });

@@ -32,6 +32,7 @@ function buildReda() {
   const glassM = rdTileMat(6, HW + 1, (g, F) => { lmRect(g, F, RMU, 0, -1, 6, HW + 1); lmRect(g, F, ['#33414d', 40, 30], 0, 0, 6, HW - 0.5); for (let x = 0; x <= 6; x += 1.5) lmRect(g, F, RMU, x - 0.05, 0, 0.1, HW - 0.5); for (const y of [0, 3.4, 6.2]) lmRect(g, F, RMU, 0, y - 0.05, 6, 0.1); lmRect(g, F, RMU, 0, HW - 0.5, 6, 0.5); });
   const roofM = new THREE.MeshStandardMaterial({ color: 0x5f6266, roughness: 0.95, side: THREE.DoubleSide }), parM = new THREE.MeshStandardMaterial({ color: 0x9ea19a, roughness: 0.9 });
   const skyM = new THREE.MeshStandardMaterial({ color: 0xe8ebec, roughness: 0.5 }), hvacM = new THREE.MeshStandardMaterial({ color: 0x8b8f93, roughness: 0.6, metalness: 0.3 }), wingRoofM = new THREE.MeshStandardMaterial({ color: 0x45484d, roughness: 0.9, side: THREE.DoubleSide });
+  for(const m of [concWin,wingM,glassM])glassInterior(m,{paint:true,w:6,d:9});
   // --- walls from a footprint: one textured plane per edge, facing out; tiles repeat along the wall ---
   const walls = (poly, h, pick, skip) => { const n = poly.length;
     for (let i = 0; i < n; i++) { const [px, pz] = poly[i], [qx, qz] = poly[(i + 1) % n], L = Math.hypot(qx - px, qz - pz); if (L < 0.05 || (skip && skip(px, pz, qx, qz))) continue;

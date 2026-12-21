@@ -66,7 +66,7 @@ function drawMap() {
   $('flyBtn').addEventListener('click', e => { toggleFly(); e.currentTarget.blur(); });
   $('dsel').addEventListener('change', e => {
     const target=e.target.value;
-    if(target==='front'||target==='roof') visitBasilica(target);
+    if(target==='front'||target==='roof'||target==='basin') visitBasilica(target);
     else if(['vbridge','vbridge-path','vbridge-air','aleksotas','aleksotas-air'].includes(target))visitAleksotas(target);
     else if(target==='science'||target==='science-air')visitScience(target==='science-air');
     else if(['castle','castle-air','rider'].includes(target))visitCastle(target);

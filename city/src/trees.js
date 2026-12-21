@@ -81,7 +81,7 @@ function treeShape(seed){
       card.rotateZ(r()*6.28).rotateX(j===0 ? -.38 : .97).rotateY(a+j*1.6);
       card.translate(radius*Math.cos(a),y,radius*Math.sin(a));
       for(let v=0;v<4;v++){
-        const k=.48+.69*clamp((card.attributes.position.getY(v)-.32)/.72,0,1);
+        const k=.38+.78*clamp((card.attributes.position.getY(v)-.32)/.72,0,1);
         colors.push(k,k,k);
       }
       card.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
@@ -107,7 +107,7 @@ function plantTrees(pts){
   const groups=[[],[],[]];
   for(let i=0;i<pts.length;i+=2)groups[Math.floor(ih(Math.round(pts[i]*3),Math.round(pts[i+1]*3),77)*3)].push(i);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),scale=new THREE.Vector3(),p=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
-  const green=new THREE.Color(0x447639),olive=new THREE.Color(0x9ca340),rust=new THREE.Color(0xad672e),c=new THREE.Color();
+  const green=new THREE.Color(0x447639),olive=new THREE.Color(0x899648),rust=new THREE.Color(0xad672e),c=new THREE.Color();
   groups.forEach((ids,k)=>{
     if(!ids.length)return;
     const parts=shapes[k].map((g,j)=>new THREE.InstancedMesh(g,materials[j],ids.length));
@@ -121,8 +121,8 @@ function plantTrees(pts){
         +.15*vnoise(x/2.63,z/2.63,256,441)+.21*(ih(ix,iz,38)-.5);
       c.copy(green).lerp(olive,clamp((dry-.31)*2.65,0,1))
         .lerp(rust,clamp((dry-.68)*4.3,0,1)).multiplyScalar(.73+.59*ih(ix,iz,55));
-      parts[1].setColorAt(n,c.multiplyScalar(1.58));
-      parts[2].setColorAt(n,c.multiplyScalar(1.16));
+      parts[1].setColorAt(n,c.multiplyScalar(1.31));
+      parts[2].setColorAt(n,c.multiplyScalar(1.07));
     });
     parts.forEach((mesh,j)=>{
       mesh.castShadow=j!==2;mesh.receiveShadow=true;TGT.add(mesh);

@@ -90,9 +90,10 @@ function buildCastle() {
   const X = CAS.x, Z = CAS.z, R = CAS.r;
   const polar=(m,g,a,r,y)=>part(m,g.rotateY(Math.PI/2-a).translate(X+r*Math.cos(a),y,Z+r*Math.sin(a)));
   const block=(m,a,r,y,w,h,d)=>polar(m,new THREE.BoxGeometry(w,h,d),a,r,y);
+  const towerPane=glassInterior(new THREE.MeshStandardMaterial({color:0x242f32,roughness:.2}),{w:3,d:4});
   function opening(a,r,y,w,h){
     const sh=new THREE.Shape(winOutline('arch',0,0,w,h).getPoints(10));
-    polar(dark,new THREE.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:false}),a,r,y);
+    polar(towerPane,new THREE.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:false}),a,r,y);
     for(let i=0;i<11;i++){
       const p=(i+.5)*Math.PI/11;
       polar(i%3?terracotta:seam,new THREE.BoxGeometry((w+.15)*.136,.16,.15)
@@ -110,7 +111,7 @@ function buildCastle() {
   for(let i=0;i<9;i++){
     const a=i*tau/9+.16;
     opening(a,R+.12,g0+4.85,.78,1.69);
-    block(dark,a+.31,R+.16,g0+10.53,.79,2.54,.18);
+    block(towerPane,a+.31,R+.16,g0+10.53,.79,2.54,.18);
     for(const side of [-1,1])block(iron,a+.31+side*.021,R+.27,g0+10.53,.048,2.54,.061);
     block(dark,a+.19,R+.31,g0+2.55,.18,1.21,.1);
   }

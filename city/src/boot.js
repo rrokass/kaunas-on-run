@@ -15,7 +15,7 @@ async function boot() {
     MS.base=Hbase(1244,451);
     $('dsel').setAttribute('aria-label','Travel to a landmark or district');
     $('dsel').innerHTML = '<option value="">Go to…</option><optgroup label="Landmarks">' +
-      '<option value="front">Prisikėlimo bazilika</option><option value="roof">Bazilikos terasa</option>' +
+      '<option value="front">Prisikėlimo bazilika</option><option value="basin">Bazilikos vidus</option><option value="roof">Bazilikos terasa</option>' +
       '<option value="vbridge">Vytauto Didžiojo tiltas</option><option value="vbridge-air">Aleksoto tiltas – panorama</option><option value="vbridge-path">Aleksoto tiltas · Nemuno krantinė</option>' +
       '<option value="aleksotas">Aleksoto panorama</option><option value="aleksotas-air">Aleksoto apžvalgos aikštelė</option>' +
       '<option value="science">Mokslo sala</option><option value="science-air">Mokslo sala – panorama</option>' +
@@ -32,18 +32,20 @@ async function boot() {
     const hp = location.hash.match(/at=(-?[\d.]+),(-?[\d.]+)(?:,(-?[\d.]+))?(?:,(-?[\d.]+))?/); if (hp) { player.x = +hp[1]; player.z = +hp[2]; if (hp[3]) player.yaw = +hp[3]; if (hp[4]) player.pitch = +hp[4]; }
     player.feet = H(player.x, player.z);
     // the first ring of chunks around you, before the walk starts
+    resumeView();
     computeWant(); const first = want.filter(w => w[2]);
     await Promise.all(first.filter(w => KNOWN.has(w[1])).map(w => loadPack(packKey(w[1])).p));
     for (let i = 0; i < first.length; i++) { await step(`Building ${districtAt(player.x, player.z)}: block ${i + 1} of ${first.length}…`, 50 + 45 * i / first.length); stream(performance.now()); }
-    player.feet = groundAt(player.x, player.z); freeSpot(); pendingFree = false;
+    if(!flying){player.feet = groundAt(player.x, player.z); freeSpot();} pendingFree = false;
     window.claude?.hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch }));
     $('hour').addEventListener('input', e => { const h = +e.target.value; $('clock').textContent = `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`; clearTimeout(boot.t); boot.t = setTimeout(() => setHour(h), 60); });
     updatePlayer(0, 0); composer.render(0);
     $('lmsg').textContent = 'About 99,000 buildings across all 11 districts stream in as you go.'; $('bar').firstChild.style.width = '100%';
+    window.cityReady=true;
     $('start').style.display = 'inline-block'; $('start').focus();
     $('start').onclick = () => { $('load').remove(); try { const p = view.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
     requestAnimationFrame(frame);
-  } catch (e) { console.error(e); $('lmsg').textContent = 'Could not build the city: ' + e.message; }
+  } catch (e) { console.error(e); if(WEBGPU)window.gpuFallback(e); $('lmsg').textContent = 'Could not build the city: ' + e.message; }
 }
 boot();
 }

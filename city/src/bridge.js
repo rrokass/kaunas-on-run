@@ -85,7 +85,14 @@ function buildVytBridge() {
     add(ribbon(s * 5.8, -0.45, s * 5.8, -GD + 0.2, 6, 1), girM); }); // inner girder
   add(ribbon(Wk+.24,-.44,-Wk-.24,-.44,4,1),darkM);
   const batch=castleParts(grp);
-  const box=(m,u,v,y,l,w,h)=>batch(m,at(new THREE.BoxGeometry(l,h,w),u,v,y));
+  // Rails, tower blocks, bolts and treads reuse one unit cube and per-material transforms.
+  const boxes=new Map();
+  function box(m,u,v,y,l,w,h){
+    if(!boxes.has(m))boxes.set(m,[]);
+    const [x,z]=W(u,v);
+    boxes.get(m).push(new THREE.Matrix4().makeRotationY(Math.atan2(-dz,dx))
+      .scale(new THREE.Vector3(l,h,w)).setPosition(x,y,z));
+  }
   const beam=(m,a,b,w,h=w)=>{
     const point=([u,v,y])=>{const [x,z]=W(u,v);return new THREE.Vector3(x,y,z);};
     const p=point(a),q=point(b),mid=p.clone().lerp(q,.5);
@@ -522,6 +529,14 @@ function buildVytBridge() {
     box(poleM,stair+1.8*s,16,cap,.15,6,.15);
     box(poleM,stair,16+3*s,cap,3.6,.15,.15);
   }
+  const unitCube=new THREE.BoxGeometry();
+  for(const [m,transforms] of boxes){
+    const mesh=new THREE.InstancedMesh(unitCube,m,transforms.length);
+    transforms.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+    mesh.castShadow=mesh.receiveShadow=true;
+    grp.add(mesh);
+  }
+  boxes.clear();
   batch.finish();
   grp.children.forEach(o=>{if(o.material===wire||o.material===pool)o.castShadow=false;});
   // --- south approach (photos + aerial): the deck runs on past the bridge end between retaining walls to a T-junction with Veiverių g.;

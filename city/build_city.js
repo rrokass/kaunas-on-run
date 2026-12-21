@@ -74,7 +74,7 @@ rep("const STEP = 10, nx = Math.round(G.w / STEP), nz = Math.round(G.d / STEP), 
 rep("/* =====================================================================\n   5. PLAYER", P('stream.js') + "\n/* =====================================================================\n   5. PLAYER");
 
 // --- 5. player ---
-rep("const e = flying ? 420 : 110; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: flying ? 2000 : 900 });", "const e = flying ? 420 : 110; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: flying ? 4000 : 900 });");
+rep("const e = flying ? 420 : 110; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: flying ? 2000 : 900 }); sun.shadow.camera.updateProjectionMatrix();", "");
 rep("if (e.code === 'KeyF' && !mapOpen) toggleFly();", "if (e.code === 'KeyF' && !mapOpen) toggleFly(); if (e.code === 'KeyT' && waypoint) { travel(waypoint[0], waypoint[1]); if (mapOpen) toggleMap(); }");
 rep("const nx = clamp(player.x + mx * sp * dt, BX0 - (flying ? 250 : 0), BX1 + (flying ? 250 : 0)), nz = clamp(player.z + mz * sp * dt, BZ0 - (flying ? 250 : 0), BZ1 + (flying ? 250 : 0));", "const nx = clamp(player.x + mx * sp * dt, BX0, BX1), nz = clamp(player.z + mz * sp * dt, BZ0, BZ1);");
 rep("sp = flying ? (run ? 95 : 28) : (run ? 6.2 : 2.2)", "sp = flying ? (run ? 160 : 30) : (run ? 6.2 : 2.2)");
@@ -84,7 +84,7 @@ cut('let mapImg, mapS = 1;', '/* ===============================================
 
 // --- 7. loop: streaming, fog by altitude, night lights from loaded chunks ---
 rep("  if (!mapOpen) updatePlayer(dt, t);", "  if (!mapOpen) updatePlayer(dt, t);\n  stream(now, 1);\n  { const alt = Math.max(0, camera.position.y - H(camera.position.x, camera.position.z)); scene.fog.density = fogBase / (1 + alt / 90); }");
-rep("sun.position.copy(camera.position).addScaledVector(sunDir, 450);", "sun.position.copy(camera.position).addScaledVector(sunDir, flying ? 1800 : 450);");
+cut('  sun.position.copy(camera.position).addScaledVector(sunDir, 450);','// texel snapping','  updateSunShadow(); ');
 rep("const best = []; for (let i = 0; i < lamps.length; i += 4) { const d = (lamps[i] - camera.position.x) ** 2 + (lamps[i + 2] - camera.position.z) ** 2; if (d < 3600) best.push([d, i]); }",
   "const best = []; for (const C of chunks.values()) { const lamps = C.lamps; for (let i = 0; i < lamps.length; i += 4) { const d = (lamps[i] - camera.position.x) ** 2 + (lamps[i + 2] - camera.position.z) ** 2; if (d < 3600) best.push([d, i, lamps]); } }");
 rep("if (b) { l.position.set(lamps[b[1]], lamps[b[1] + 1] + 5.6, lamps[b[1] + 2]);", "if (b) { l.position.set(b[2][b[1]], b[2][b[1] + 1] + 5.6, b[2][b[1] + 2]);");
@@ -92,7 +92,7 @@ rep("if (b) { l.position.set(lamps[b[1]], lamps[b[1] + 1] + 5.6, lamps[b[1] + 2]
 rep('  lens.uniforms.uTime.value = t % 100;', '  lens.uniforms.uTime.value = t % 100; sky.position.copy(camera.position); // the sky dome travels with you');
 // St Michael's church (Soboras)
 rep("import { mergeVertices } from", "import { mergeVertices, mergeGeometries } from");
-rep("// --- trees: instanced", P('pom.js') + P('glass.js') + P('frames.js') + P('soboras.js') + P('castle.js') + P('statue.js') + P('grass.js') + P('landmarks.js') + P('vytautas.js') + P('cathedral.js') + P('bridge.js') + P('carve.js') + P('reda.js') + "// --- trees: instanced");
+rep("// --- trees: instanced", P('pom.js') + P('glass.js') + P('glazing.js') + P('frames.js') + P('soboras.js') + P('castle.js') + P('statue.js') + P('grass.js') + P('landmarks.js') + P('vytautas.js') + P('cathedral.js') + P('bridge.js') + P('carve.js') + P('reda.js') + "// --- trees: instanced");
 rep("if (water(cx, cz) > 0.6) continue;", "if (water(cx, cz) > 0.6 || Math.hypot(cx - SOB.x, cz - SOB.z) < 27) continue;\n    if (Math.hypot(cx - CAS.x, cz - CAS.z) < 30 || landmarkSkip(cx, cz)) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < o.length; i += 2) { x0 = Math.min(x0, o[i]); x1 = Math.max(x1, o[i]); z0 = Math.min(z0, o[i + 1]); z1 = Math.max(z1, o[i + 1]); } const b = { x0, x1, z0, z1, r: rings, top: g + 16, base: g - 2, ck: CK.key }; for (let gx = Math.floor(x0 / 40); gx <= Math.floor(x1 / 40); gx++) for (let gz = Math.floor(z0 / 40); gz <= Math.floor(z1 / 40); gz++) { const k = gx + ',' + gz; if (!colGrid.has(k)) colGrid.set(k, []); colGrid.get(k).push(b); CK.col.add(k); } continue; } // castle: hand-built model, OSM outline kept for collision");
 rep("for (let i = 0; i < D.t.length; i += 2) pts.push(D.t[i] / 10, D.t[i + 1] / 10);", "for (let i = 0; i < D.t.length; i += 2) if (Math.hypot(D.t[i] / 10 - SOB.x, D.t[i + 1] / 10 - SOB.z) > 34) pts.push(D.t[i] / 10, D.t[i + 1] / 10);");
 rep("plantTrees(pts);", "for (let i = pts.length - 2; i >= 0; i -= 2) if (Math.hypot(pts[i] - SOB.x, pts[i + 1] - SOB.z) < 50 || nearCastle(pts[i], pts[i + 1]) || Math.hypot(pts[i] - VYT.x, pts[i + 1] - VYT.z) < 16 || inVytTerrace(pts[i], pts[i + 1]) || inReda(pts[i], pts[i + 1]) || inCathedral(pts[i], pts[i + 1])) pts.splice(i, 2); // open square around the church\n  plantAleksotas(pts); plantTrees(pts);");
@@ -104,10 +104,12 @@ rep("const sidewalk = new Strip(), asphalt = new Strip(),", "const field = new S
 rep("    if ((k === 0 || k === 1) && !LITE) { sidewalk.add(", "    if (FIELD_ST.has(name) && !LITE) field.add(l, w + 1.5, 0.14, true, fieldTex().scale);\n    else if ((k === 0 || k === 1) && !LITE) { sidewalk.add(");
 rep("for (const [s, m] of [[sidewalk, tilesMat],", "for (const [s, m] of [[field, pbr(fieldTex(), { roughness: 1 }, -2)], [sidewalk, tilesMat],");
 rep("import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';", "import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';\nimport { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';");
-rep("addEventListener('resize', resize);", "addEventListener('resize', resize);\n" + P('render.js'));
-rep("renderer.toneMappingExposure = 0.42 + 0.2 * night;", "EXP.base = 0.42 + 0.2 * night;");
+rep("addEventListener('resize', resize);", "addEventListener('resize', resize);\n" + P('render.js') + P('perf.js'));
+// anisotropic filtering on every texture: the hardware maximum, whatever a module asked for (applies only to mipmapped ones)
+rep('renderer.toneMapping = THREE.ACESFilmicToneMapping;', "const ANISO = WEBGPU ? renderer.getMaxAnisotropy() : renderer.capabilities.getMaxAnisotropy(); Object.defineProperty(THREE.Texture.prototype, 'anisotropy', { get() { return !this.isDepthTexture && !this.isRenderTargetTexture && this.magFilter === THREE.LinearFilter && this.minFilter === THREE.LinearMipmapLinearFilter ? ANISO : 1; }, set(v) {}, configurable: true });\nrenderer.toneMapping = THREE.ACESFilmicToneMapping;");
+rep("renderer.toneMappingExposure = 0.42 + 0.2 * night;", "EXP.base = 0.35 + 0.27 * night;");
 rep("specularIntensity: 1 });", "specularIntensity: 1 }); waterDetail(waterMat);");
-rep("if (fps < 50 && PR > 0.7)", "if (fps < 45 && PR <= 0.75 && gtao.enabled) gtao.enabled = false; else if (fps < 50 && PR > 0.7)");
+rep("if (fps < 50 && PR > 0.7)", "if (fps < 45 && PR <= 0.75 && !AO.cheap) aoAdapt(); else if (fps < 50 && PR > 0.7)");
 rep("{ const alt = Math.max(0, camera.position.y - H(camera.position.x, camera.position.z)); scene.fog.density = fogBase / (1 + alt / 90); }", "updateAleksotasView(dt); updateRender(t); // height fog does the altitude thinning now");
 // --- 8. boot ---
 rep("const l = linesM(l10), n = l.length / 2; if (n < 2) continue;", "const l = linesM(l10), n = l.length / 2; if (n < 2) continue; { let all = true; for (let i = 0; i < l.length; i += 2) if (!inVytBridge(l[i], l[i + 1])) all = false; if (all) continue; }");
@@ -179,7 +181,7 @@ rep('<option value="cathedral-air">Arkikatedra – panorama</option>', '<option 
 rep("else if(target==='cathedral'||target==='cathedral-air')", "else if(target.startsWith('george'))visitGeorge(target);\n    else if(target.startsWith('karo')||target==='ciurlionis')visitKaro(target);\n    else if(target.startsWith('vienybe'))visitVienybe(target);\n    else if(target==='cathedral'||target==='cathedral-air')");
 rep("$('street').textContent = inVytTerrace(player.x,player.z) ?", "$('street').textContent = inGeorge(player.x,player.z,3) ? 'Šv. Jurgio Kankinio bažnyčia' : inAmph(player.x,player.z,1) ? 'Pilies amfiteatras' : inVytTerrace(player.x,player.z) ?");
 rep('const b = castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z))));', 'const b = kGrade(x,z,jGrade(x,z,castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z))))));');
-rep('|| jGrassBank(x,z)) continue;', '|| jGrassBank(x,z) || vPaveSkip(x, z)) continue;');
+rep('|| jGrassBank(x,z)) continue;', '|| jGrassBank(x,z) || vPaveSkip(x, z) || kPaveSkip(x, z)) continue;');
 rep("&& jRoadSkip(mx, mz))", "&& jRoadSkip(mx, mz)) && !vRoadSkip(mx, mz)");
 rep('|| inGeorge(x, z);', '|| inGeorge(x, z) || jSkip(x, z) || inKaro(x, z) || inVienybe(x, z);');
 rep("inGeorge(pts[i], pts[i + 1], 8) ||", "inGeorge(pts[i], pts[i + 1], 8) || jSkip(pts[i], pts[i + 1]) || kTreeSkip(pts[i], pts[i + 1]) || vTreeSkip(pts[i], pts[i + 1]) ||");
@@ -188,5 +190,89 @@ rep('if (jBlocked(x,z,r) ||','if (kBlocked(x,z,r) || aleksotasBlocked(x,z,r) || 
 rep('const af = amphFloor(x, z);','const av=aleksotasFloor(x,z); if(Number.isFinite(av))return av; const af = amphFloor(x, z);');
 rep('if (msSite(pts[i],pts[i+1],6)', 'if (aleksotasClear(pts[i],pts[i+1]) || msSite(pts[i],pts[i+1],6)');
 rep("inDomus(player.x,player.z,2) ?", "Math.hypot(player.x-AVP.x,player.z-AVP.z)<14 ? 'Aleksoto panorama  ·  Hold V to zoom' : inVytBridge(player.x,player.z) && player.feet>24 ? 'Vytauto Didžiojo tiltas' : inDomus(player.x,player.z,2) ?");
+// --- rendering backends: WebGPU (three.js WebGPURenderer + TSL) where available, the WebGL 2 pipeline as the fallback ---
+rep('<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>', P('gpu_boot.html'));
+cut("import { Sky } from 'three/addons/objects/Sky.js';", "import { mergeVertices, mergeGeometries }", `const WEBGPU = window.__GPU === 'webgpu';
+// three r171+ keeps the TSL node functions in three/tsl: TX is THREE plus those, for the WebGPU code
+const TX = WEBGPU ? Object.assign({}, THREE, await import('three/tsl')) : THREE;
+// no usable adapter (blocked, old driver): reload on the WebGL pipeline
+if (WEBGPU && !(await navigator.gpu.requestAdapter().catch(() => null))) { try { const u = new URL(location.href); u.searchParams.set('gpu', 'webgl'); location.replace(u.href); await new Promise(() => {}); } catch (e) {} }
+// no WebGL 2 either (graphics acceleration off, or blocked after a driver reset): try WebGPU once, else say so instead of a silent stall
+if (!WEBGPU && !document.createElement('canvas').getContext('webgl2')) {
+  const ad = !/[?&]gpu=/.test(location.search) && navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+  if (ad) { const u = new URL(location.href); u.searchParams.set('gpu', 'webgpu'); location.replace(u.href); }
+  else { document.getElementById('lmsg').innerHTML = '<b>This browser cannot draw 3D graphics right now.</b><br>WebGL 2 is unavailable: hardware acceleration is turned off, or the browser blocked the GPU after a driver reset.<br>Restart the browser (or the app showing this page) and check that hardware acceleration is on.'; document.getElementById('bar').style.display = 'none'; }
+  await new Promise(() => {});
+}
+const imp = fs => Promise.all(fs.map(f => import('three/addons/' + f)));
+const [{ Sky }, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }, { GTAOPass }] = WEBGPU ? Array(7).fill({}) :
+  await imp(['objects/Sky.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/OutputPass.js', 'postprocessing/GTAOPass.js']);
+const [{ SkyMesh }, { ao: aoNode }, { denoise: denoiseNode }, { bloom: bloomNode }] = WEBGPU ? await imp(['objects/SkyMesh.js', 'tsl/display/GTAONode.js', 'tsl/display/DenoiseNode.js', 'tsl/display/BloomNode.js']) : Array(4).fill({});
+const WGN = { aoNode, denoiseNode, bloomNode };
+function skyU(s) { return WEBGPU ? { turbidity: s.turbidity, rayleigh: s.rayleigh, mieCoefficient: s.mieCoefficient, mieDirectionalG: s.mieDirectionalG, sunPosition: s.sunPosition } : s.material.uniforms; }
+`);
+rep("renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });",
+  "if (WEBGPU) { renderer = new THREE.WebGPURenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); await renderer.init(); wgPatchDepthSamplers(); wgPatchInstancing(); wgPatchPolygonOffset(); wgPatchNormalMaps();\n  // a lost device (driver reset, GPU memory exhausted) would leave a frozen frame: continue on the WebGL pipeline instead\n  renderer.onDeviceLost = info => { console.warn('WebGPU device lost, switching to WebGL', info && info.message); if (window.__W) return; try { const u = new URL(location.href); u.searchParams.set('gpu', 'webgl'); location.replace(u.href); } catch (e) {} };\n  if (window.__W) { window.__R = renderer; renderer.backend.device.addEventListener('uncapturederror', e => __W.length < 40 && __W.push('GPU: ' + e.error.message)); } }\nelse renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });");
+{ const k = 'const ANISO = WEBGPU ? renderer.getMaxAnisotropy() : renderer.capabilities.getMaxAnisotropy();'; rep(k, '@@ANISO@@'); s = s.split('renderer.capabilities.getMaxAnisotropy()').join('16').replace('@@ANISO@@', k); }
+rep('const sky = new Sky();', 'const sky = WEBGPU ? new SkyMesh() : new Sky();');
+rep('const SU = sky.material.uniforms;', 'const SU = skyU(sky);');
+rep('s2 = new Sky();', 's2 = WEBGPU ? new SkyMesh() : new Sky();');
+s = s.split('s2.material.uniforms').join('skyU(s2)');
+{ const a = s.indexOf('const rtMS = new THREE.WebGLRenderTarget('), b = s.indexOf('function resize() {', a); if (a < 0 || b < 0) throw new Error('composer block');
+  const blk = s.slice(a, b).replace('const composer =', 'composer =').replace('const bloom =', 'bloom =').replace('const lens =', 'lens =');
+  s = s.slice(0, a) + P('gpu.js') + '\nlet composer, bloom, lens;\nif (WEBGPU) ({ composer, bloom, lens } = WG);\nelse {\n' + blk + '}\n' + s.slice(b); }
+rep('function frame() {\n', 'function frame() {\n  perfBegin();\n');
+rep('  composer.render(dt);\n', '  composer.render(dt); perfEnd();\n');
+rep('const pts = new THREE.Points(gg, glowMat); pts.frustumCulled = false;', 'const pts = new THREE.Points(gg, glowMat); pts.frustumCulled = false; pts.visible = !WEBGPU;');
+rep('GRASS.mesh.visible = alt < 70;', 'GRASS.mesh.visible = alt < 70 && !WEBGPU;');
+rep('<b>M</b> map ·', '<b>M</b> map · <b>P</b> performance ·');
+rep('#credit a{color:var(--ink)}', '#credit a{color:var(--ink)}#perfb,#perfp{pointer-events:auto}');
+// WebGPU: TSL versions of the GLSL material patches
+rep("fm.customProgramCacheKey = () => 'farground';", "fm.customProgramCacheKey = () => 'farground'; if (WEBGPU) wgFarMask(fm);");
+rep("mat.customProgramCacheKey = () => 'lawn';", "mat.customProgramCacheKey = () => 'lawn'; if (WEBGPU) wgLawn(mat, mask, tile);");
+rep("mat.customProgramCacheKey = () => 'blades';", "mat.customProgramCacheKey = () => 'blades'; if (WEBGPU) wgBlades(mat, U, geo);");
+rep("GRASS.mesh.visible = alt < 70 && !WEBGPU;", "GRASS.mesh.visible = alt < 70;");
+rep("m.customProgramCacheKey = () => 'brickdecor';", "m.customProgramCacheKey = () => 'brickdecor'; if (WEBGPU) wgBrick(m, bt.map, new THREE.Vector2(W / 2, Hh / 2));");
+rep("pts.frustumCulled = false; pts.visible = !WEBGPU; TGT.add(pts);", "pts.frustumCulled = false; TGT.add(WEBGPU ? wgGlow(gp) : pts);");
+// WebGPU builds render pipelines lazily: a few frames behind the loading screen build the first view's, so the walk starts smoothly
+rep("    updatePlayer(0, 0); composer.render(0);\n", "    if (WEBGPU) { await step('Preparing GPU shaders…', 97); for (let i = 0; i < 3; i++) { updatePlayer(0, 0); composer.render(0); await new Promise(r => requestAnimationFrame(r)); } }\n    updatePlayer(0, 0); composer.render(0);\n");
+rep('  fpsAcc += dt; fpsN++;\n', '  if (now - START_T > 3000) { fpsAcc += dt; fpsN++; } else lastAdapt = now; // the first seconds include pipeline building\n');
+rep('function frame() {\n', 'let START_T = 0;\nfunction frame() {\n  if (!START_T) START_T = performance.now();\n');
+rep('GRASS.mesh = mesh; GRASS.U = U; scene.add(mesh);', 'GRASS.mesh = mesh; GRASS.U = U; scene.add(mesh); if (window.__W) window.__G = GRASS;');
+rep("m.customProgramCacheKey = () => prevKey + '|glass' + (paint ? 'P' : 'G'); m.needsUpdate = true; return m;", "m.customProgramCacheKey = () => prevKey + '|glass' + (paint ? 'P' : 'G'); m.needsUpdate = true; if (WEBGPU) wgGlass(m, U, paint); return m;");
+
+rep('  scene.add(CK.group); chunks.set(key, CK);','  if(!lite)glazeLandmark(CK.group); scene.add(CK.group); chunks.set(key, CK);');
+s=require('./benchmark.cjs')(s);
+rep('const MAXPR = Math.min(devicePixelRatio || 1, 2);',P('graphics.js')+'\nconst MAXPR = Math.min(devicePixelRatio || 1, quality.scale);');
+rep('await renderer.init(); wgPatchDepthSamplers(); wgPatchInstancing(); wgPatchPolygonOffset(); wgPatchNormalMaps();', "await renderer.init(); if(!renderer.backend.isWebGPUBackend){window.gpuFallback('No WebGPU device');await new Promise(()=>{});} renderer.backend.device.addEventListener('uncapturederror',e=>{console.error(e.error.message); if(e.error instanceof GPUValidationError || e.error instanceof GPUOutOfMemoryError)window.gpuFallback(e.error.message)});");
+rep('renderer.toneMapping = THREE.ACESFilmicToneMapping;', 'renderer.toneMapping = tones[quality.tone];');
+rep('renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;', 'renderer.shadowMap.enabled = !!quality.shadow; renderer.shadowMap.type = THREE.PCFShadowMap;');
+rep('sun.castShadow = true;', 'sun.castShadow = !!quality.shadow;');
+rep('sun.shadow.mapSize.set(4096, 4096);','sun.shadow.mapSize.set(quality.shadow||1,quality.shadow||1);');
+rep('type: THREE.HalfFloatType, samples: 4','type: THREE.HalfFloatType, samples: quality.aa');
+
+rep('envRT = pmrem.fromScene(es, 0.02);','envRT = pmrem.fromScene(es, 0.02); s2.geometry.dispose();s2.material.dispose();gnd.geometry.dispose();gnd.material.dispose();');
+rep('if (now - START_T > 3000) { fpsAcc += dt;', 'if (now - START_T > 3000) { fpsAcc += Math.min(.25,PERF.hist[PERF.hi]/1000);');
+rep('if (fps < 45 && PR <= 0.75 && !AO.cheap)', 'if (quality.ao && fps < 45 && PR <= 0.75 && !AO.cheap)');
+// Daylight balance and shadow detail shared by both city renderers.
+rep('sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.35; sun.shadow.radius = 3;', 'sun.shadow.radius = 1.65;');
+rep('sun.intensity = 3.6 * day','sun.intensity = 3.35 * day');
+rep('hemi.intensity = 0.15 + 0.55 * day','hemi.intensity = 0.15 + 0.36 * day');
+rep('scene.environmentIntensity = 0.75;', 'scene.environmentIntensity = 0.75 - 0.23 * day;');
+rep('bloom.strength = 0.18 + 0.55 * night; bloom.threshold = 0.95 - 0.25 * night;', 'bloom.strength = 0.045 + 0.58 * night; bloom.threshold = 1.85 - 1.15 * night;');
+rep('fogBase = 0.0012 + 0.0011 * gold + 0.0008 * night;', 'fogBase = 0.00087 + 0.0011 * gold + 0.00113 * night;');
+rep('uCA: { value: 0.0009 }','uCA: { value: 0.00018 }');
+rep('uGrain: { value: 0.035 }','uGrain: { value: 0.018 }');
+rep('    // mullions',P('window_detail.js')+'\n    // mullions');
+rep("metalness: s === 'glass' ? 0.85 : 0.6","metalness: s === 'glass' ? 0.38 : 0.18");
+// three r171+ sky: restore the r170 dome (see skyClassic in src/gpu.js)
+rep('const sky = WEBGPU ? new SkyMesh() : new Sky();', 'const sky = skyClassic(WEBGPU ? new SkyMesh() : new Sky());');
+rep('s2 = WEBGPU ? new SkyMesh() : new Sky();', 's2 = skyClassic(WEBGPU ? new SkyMesh() : new Sky());');
+// Soboras: walkable interior (walls, doors, stairs and the raised sanctuary in src/soboras.js)
+rep('for (const m of facadeMats) m.emissiveIntensity = 0.04 + 1.5 * night;', 'for (const m of facadeMats) m.emissiveIntensity = 0.04 + 1.5 * night; for (const m of SOB_GLOW) m.emissiveIntensity = 0.24 + 0.7 * night;');
+rep('const b = kGrade(x,z,jGrade(x,z,castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z))))));', 'const b = sobGrade(x,z,kGrade(x,z,jGrade(x,z,castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z)))))));');
+rep('if (kBlocked(x,z,r) ||', 'if (sobBlocked(x,z,r) || kBlocked(x,z,r) ||');
+rep('function groundAt(x, z) { const kf = kFloor(x, z);', 'function groundAt(x, z) { if (sobSite(x, z)) return sobFloor(x, z); const kf = kFloor(x, z);');
+rep("msSite(player.x,player.z,4) ? 'Mokslo sala' :", "sobSite(player.x,player.z) ? 'Šv. arkangelo Mykolo bažnyčia' : msSite(player.x,player.z,4) ? 'Mokslo sala' :");
 fs.writeFileSync(path.join(__dirname, 'index.html'), s);
 console.log('city/index.html', (s.length / 1024).toFixed(0), 'KB');

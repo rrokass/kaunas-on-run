@@ -67,7 +67,7 @@ function georgeChurch(){
     ctx.beginPath();ctx.moveTo(x-32,y);ctx.lineTo(x,y-32);ctx.lineTo(x+32,y);ctx.lineTo(x,y+32);ctx.closePath();ctx.fill();ctx.stroke();
   }
   const lattice=tex(lead,true,true);lattice.wrapS=lattice.wrapT=THREE.RepeatWrapping;
-  const glass=mat(0x9cbbce,{transparent:true,map:lattice,opacity:.46,depthWrite:false,side:THREE.DoubleSide,roughness:.18,metalness:.13});
+  const glass=mat(0x9cbbce,{transparent:true,map:lattice,roughnessMap:paneFinish(true).roughnessMap,opacity:.42,depthWrite:false,side:THREE.DoubleSide,roughness:.18,metalness:.13});
   const face=(x,z,a=0)=>g=>g.rotateY(a).translate(x,0,z);
   const root=face(0,0),north=face(0,0,pi),west=face(0,13.1,-pi/2),east=face(37.2,13.1,pi/2);
   function put(f,m,g){
@@ -90,11 +90,12 @@ function georgeChurch(){
     extrude(f,m,sh,d,b);
   }
   // Each facade is a thick shell with real through-openings.
-  function wall(f,len,h,windows,choir=false){
+  const historyPane=leadedArt("friars");
+  function wall(f,len,h,windows,choir=false,art=false){
     const sh=shape([[-len/2,-3],[len/2,-3],[len/2,h],[-len/2,h]]);
     for(const [x,y,w,ht] of windows){
       sh.holes.push(winOutline('lancet',x,y,w,ht));
-      put(f,glass,new THREE.ShapeGeometry(new THREE.Shape(winOutline('lancet',x,y,w,ht).getPoints(18))).translate(0,0,-.25));
+      put(f,art?historyPane:glass,art?lancetPane(x,y,w,ht,-.25):new THREE.ShapeGeometry(new THREE.Shape(winOutline("lancet",x,y,w,ht).getPoints(18))).translate(0,0,-.25));
       arch(f,shade,x,y-.34,-.03,w+.68,ht+.68,.21,.17);
       arch(f,brick,x,y-.49,0,w+.98,ht+.98,.22,.16);
       arch(f,trim,x,y-.19,-.36,w+.38,ht+.38,.39,.245);
@@ -159,7 +160,7 @@ function georgeChurch(){
   for(let i=1;i<path.length;i++){
     const [a,b]=path[i-1],[c,d]=path[i],len=Math.hypot(c-a,d-b);
     const f=face((a+c)/2,(b+d)/2,Math.atan2(d-b,a-c));
-    wall(f,len,16.3,i>=8?[]:i===7?[[.95,4.08,2.4,10.22]]:[[0,4.08,2.68,10.22]],true); // bay 7: the friary's east block stands against its west part, so the window moves east, clear of it // the two west bays on the south side abut the friary: no windows
+    wall(f,len,16.3,i>=8?[]:i===7?[[.95,4.08,2.4,10.22]]:[[0,4.08,2.68,10.22]],true,i===5); // bay 7: the friary's east block stands against its west part, so the window moves east, clear of it // the two west bays on the south side abut the friary: no windows
     pier(f,-len/2,15.36,true);
     if(i===2)arch(f,trim,0,1.02,.04,1.07,2.13,.1,0,'arch');
     if(i>=4&&i<=6){
@@ -793,7 +794,7 @@ function jMonastery(grp){
   }
   const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const GP=[[-0.2,38.15],[24.15,57.11],[46.38,47.42]];let wseed=11;
-  const pane=mat(0x7794ac,{side:THREE.DoubleSide,roughness:.13,transparent:true,opacity:.38,depthWrite:false});
+  const pane=mat(0x7794ac,{roughnessMap:paneFinish(false).roughnessMap,side:THREE.DoubleSide,roughness:.23,transparent:true,opacity:.29,depthWrite:false});
   const reveals=mat(0x958477,{side:THREE.DoubleSide});
   function facade(a,b,f,T=12){
     if(f===null)return;
@@ -926,7 +927,7 @@ function jMonastery(grp){
   }
   // Roof windows: an aluminium frame, a dark room behind, and clear glass over it that mirrors the sky.
   const skyFrame=mat(0x8a8f93,{metalness:.6,roughness:.4}),skyRoom=mat(0x1d1a18,{roughness:.95});
-  const skyGlass=new THREE.MeshStandardMaterial({color:0xa9c2d2,metalness:.85,roughness:.04,transparent:true,opacity:.55,depthWrite:false});
+  const skyGlass=new THREE.MeshStandardMaterial({color:0xa9c2d2,roughnessMap:paneFinish(false).roughnessMap,metalness:.24,roughness:.18,transparent:true,opacity:.38,depthWrite:false});
   // (u,y,v) a point on the roof; ax 'z' tilts about the v axis (slope along u), 'x' about the u axis
   function skylight(u,y,v,ax,ang,w=.78,h=1.15){
     const rot=g=>(ax==='z'?g.rotateZ(ang):g.rotateX(ang)).translate(u,y,v);

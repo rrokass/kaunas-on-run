@@ -1,0 +1,22 @@
+<script>
+// The import map is chosen before any module loads: three's WebGPU build and its classic build cannot share one module graph.
+(function () {
+  var q = new URLSearchParams(location.search).get('gpu'), gpu = q !== 'webgl' && !!navigator.gpu;
+  window.__GPU = gpu ? 'webgpu' : 'webgl';
+  if(gpu){
+    let switching=false;
+    window.gpuFallback=function(reason){
+      if(switching)return;
+      switching=true;console.warn('Switching to WebGL 2',reason);
+      const u=new URL(location.href);u.searchParams.set('gpu','webgl');location.replace(u.href);
+    };
+    window.addEventListener('error',e=>{if(!window.cityReady)window.gpuFallback(e.message)});
+    window.addEventListener('unhandledrejection',e=>{if(!window.cityReady)window.gpuFallback(e.reason)});
+  }
+  var b = 'https://cdn.jsdelivr.net/npm/three@0.187.0/', s = document.createElement('script'); s.type = 'importmap';
+  s.textContent = JSON.stringify({ imports: { three: b + (gpu ? 'build/three.webgpu.js' : 'build/three.module.js'), 'three/webgpu': b + 'build/three.webgpu.js', 'three/tsl': b + 'build/three.tsl.js', 'three/addons/': b + 'examples/jsm/' } });
+  document.currentScript.after(s);
+  // ?gpudebug=1 keeps the first warnings and errors (WebGPU validation messages) in window.__W
+  if (/[?&]gpudebug=1/.test(location.search)) { window.__W = []; window.__PL = { n: 0, ms: 0, max: 0 }; if (window.GPUDevice) { const cp = GPUDevice.prototype.createRenderPipeline; const sm = GPUDevice.prototype.createShaderModule; __PL.mods = new Map(); __PL.labels = {}; GPUDevice.prototype.createShaderModule = function (d) { const m = sm.call(this, d); m.__c = d.code; __PL.mods.set(d.code, (__PL.mods.get(d.code) || 0) + 1); return m; }; GPUDevice.prototype.createRenderPipeline = function (d) { const L = (d.label || '').replace(/_\d+$/, ''); __PL.labels[L] = (__PL.labels[L] || 0) + 1; const t = performance.now(), r = cp.call(this, d), dt = performance.now() - t; __PL.n++; __PL.ms += dt; __PL.max = Math.max(__PL.max, dt); return r; }; } ['warn', 'error'].forEach(k => { const o = console[k]; console[k] = function () { { const s = [].map.call(arguments, String).join(' '); if (__W.length < 40 && !s.includes('toNonIndexed')) __W.push(s); } return o.apply(console, arguments); }; }); }
+})();
+</script>

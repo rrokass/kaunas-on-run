@@ -74,7 +74,7 @@ function buildScience(){
   const white=mat(0xf6f5f1,.53,.06,{side:THREE.DoubleSide}),steel=mat(0x81888b,.34,.65),frame=mat(0x192a2e,.39,.45);
   const green=mat(0xefefce,.95,0,{map:grassTile(),side:THREE.DoubleSide});
   const tint=mat(0x7db2bc,.14,.18,{transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
-  const glass=mat(0x45747b,.19,.24,{side:THREE.DoubleSide,transparent:true,opacity:.54,depthWrite:false});
+  const glass=mat(0x56828a,.25,.16,{roughnessMap:paneFinish(false).roughnessMap,side:THREE.DoubleSide,transparent:true,opacity:.36,depthWrite:false});
   const lobby=mat(0xb7af94,.77,0,{emissive:0xad6a31}),glow=mat(0xffedb5,.27,0,{emissive:0xffae41});
   const sun=mat(0xbad7de,.25,.24,{emissive:0x7c9ca3});
   for(const m of [lobby,glow,sun]){m.emissiveIntensity=.04+night*1.5;facadeMats.push(m);}

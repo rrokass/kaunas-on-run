@@ -5,7 +5,7 @@
 var GLASS_U = { gNight: { value: 0 } };
 function glassInterior(m, o = {}) {
   const U = { gRoom: { value: new THREE.Vector4(o.w || 4.2, o.d || 5.5, 0, 0) }, gHall: { value: o.hall ? 1 : 0 } };
-  m.userData.gU = U;
+  m.userData.gU = U; m.userData.paintedGlass=!!o.paint;
   const paint = !!o.paint, prev = m.onBeforeCompile,
     prevKey = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (s, r) => {
@@ -23,7 +23,7 @@ varying vec3 gWP; varying vec3 gWN; uniform vec4 gRoom; uniform float gHall; uni
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   {
-    float gM = ${paint ? 'smoothstep(0.25, 0.17, roughnessFactor) * (1.0 - smoothstep(0.05, 0.11, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))))' : '1.0'};
+    float gM = ${paint ? '(1.0-smoothstep(0.17,0.22,roughnessFactor))' : '1.0'};
     vec3 gN = vec3(gWN.x, 0.0, gWN.z); float gL = length(gN);
     if (gM > 0.002 && gL > 0.35) {
       vec3 V = normalize(gWP - cameraPosition); gN /= gL; if (dot(V, gN) > 0.0) gN = -gN; // the side we look at is the outside
@@ -35,10 +35,13 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
       float id = gHash(vec2(cx + floor(dot(gWP, gN) * 0.5) * 17.0, floor(y / 3.7)));
       vec3 c;
       if (gHall > 0.5) { // church interior: warm plaster, piers, light from the windows across the nave, dark pews below
+        // A nearer line of columns crosses the far windows as the viewer moves.
+        float pier = abs(fract((a + rd.x * tz * .42) / 5.2) - .5);
         float u = fract(h.x / 6.0);
         c = vec3(0.62, 0.55, 0.46) * (0.75 + 0.25 * smoothstep(0.0, 0.25, abs(u - 0.5)));
-        c += vec3(0.9, 0.85, 0.75) * smoothstep(0.16, 0.06, abs(u - 0.5)) * 0.7;
-        c *= mix(0.45, 1.0, smoothstep(-8.0, 6.0, h.y - y)); // falls off below eye-line through the window
+        c += vec3(0.9, 0.85, 0.75) * (1.0-smoothstep(0.06, 0.16, abs(u - 0.5))) * 0.7;
+        c = mix(vec3(.16,.135,.11)*(.55+.45*smoothstep(.0,.046,pier)), c, smoothstep(.046,.054,pier));
+        c *= mix(0.32, 1.0, smoothstep(-8.0, 6.0, h.y - y)); // falls off below eye-line through the window
       } else {
         vec3 wall = mix(vec3(0.66, 0.61, 0.53), vec3(0.56, 0.61, 0.64), fract(id * 7.31));
         wall = mix(wall, vec3(0.75, 0.66, 0.52), fract(id * 13.7) * 0.5);
@@ -50,9 +53,18 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
         } else c = wall * 0.72;
         c *= mix(1.0, 0.5, clamp(h.z / D, 0.0, 1.0));
       }
+      // Opposite window muntins and shadowed vertical piers across the nave.
+      float bay = abs(fract(h.x/6.0)-0.5);
+      if(gHall > .5){
+        c *= .48 + .52*smoothstep(.02,.07,abs(bay-.39));
+        if(bay<.13)c*=.38+.62*step(.045,abs(fract(h.y*1.4)-.5))*step(.008,bay);
+      }else{
+        float v=fract(h.y/3.7);
+        c*=.53+.47*smoothstep(.01,.08,min(v,1.-v));
+      }
       float lit = gHall > 0.5 ? 0.8 : step(0.38, fract(id * 3.7)), day = 1.0 - gNight;
-      vec3 L = c * (gHall > 0.5 ? 0.28 : 0.65) * day + c * vec3(1.0, 0.78, 0.5) * lit * gNight * 1.3;
-      float through = mix(0.3, 1.0, smoothstep(0.0, 0.6, rd.z));
+      vec3 L = c * (gHall > 0.5 ? 0.36 : 0.53) * day + c * vec3(1.0, 0.78, 0.5) * lit * gNight * 1.3;
+      float through = 1.0 - 0.88 * pow(1.0 - clamp(rd.z,0.0,1.0),5.0);
       totalEmissiveRadiance += L * through * gM;
       diffuseColor.rgb *= 1.0 - 0.6 * gM;
     }

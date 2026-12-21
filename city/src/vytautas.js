@@ -114,7 +114,8 @@ function buildVytautas() {
   // Local facade planes face +Z before being turned into place.
   const planeAt=(x,z,a)=>geo=>geo.rotateY(a).translate(x,0,z);
   const panel=(on,m,x,y,z,w,h,d)=>detail(m,on(new THREE.BoxGeometry(w,h,d).translate(x,y,z)));
-  function lancet(on,x,y,w,h,blind=false){
+  const heraldry=leadedArt("heraldry");
+  function lancet(on,x,y,w,h,blind=false,art=false){
     const outline=(pad)=>winOutline('lancet',x,y-pad,w+2*pad,h+2*pad);
     const layer=(inside,outside,depth,mat)=>{
       const shape=new THREE.Shape(outline(outside).getPoints(10));
@@ -126,6 +127,7 @@ function buildVytautas() {
     layer(.085,.193,.162,terracotta);
     panel(on,lead,x,y-.105,.11,w+.49,.084,.32);
     if(blind)return;
+    if(art)detail(heraldry,on(lancetPane(x,y,w,h,.036)));
     const rise=h-w*.85;
     for(const s of [-1,0,1]){
       const len=h-(s===0 ? .045:w*.39);
@@ -145,7 +147,7 @@ function buildVytautas() {
   }
   function wallDetail(mat,w,on,h){
     const ratio=w/mat.userData.tw;
-    for(const [,u,y,b,t] of mat.userData.wins)lancet(on,u*ratio-w/2,y,b*ratio,t);
+    for(const [,u,y,b,t] of mat.userData.wins)lancet(on,u*ratio-w/2,y,b*ratio,t,false,!!mat.userData.heraldry);
     courses(on,w,h-1.28);
     panel(on,terracotta,0,.67,.085,w,.14,.21);
   }
@@ -191,6 +193,7 @@ function buildVytautas() {
   for (let i=0;i<3;i++) {
     const [ax,az]=AP[i],[bx,bz]=AP[i+1],w=Math.hypot(bx-ax,bz-az);
     const a=Math.atan2(bz-az,ax-bx);
+    apW.userData.heraldry=i!==1;
     face(apW,w,CH.h,(ax+bx)/2,(az+bz)/2,a);
   }
   for(const [x,z] of AP){
@@ -206,6 +209,9 @@ function buildVytautas() {
   const SA = { x0: 8.5, x1: 15.7, z0: -12.4, z1: -6.5, h: 6.5 }; const saF = wallDecor(SA.x1 - SA.x0, SA.h, 2, { blindOnly: true });
   face(saF, SA.x1 - SA.x0, SA.h, (SA.x0 + SA.x1) / 2, SA.z0, Math.PI); face(wallDecor(SA.z1 - SA.z0, SA.h, 1, { blindOnly: true }), SA.z1 - SA.z0, SA.h, SA.x1, (SA.z0 + SA.z1) / 2, Math.PI / 2);
   { const g = new THREE.PlaneGeometry(SA.x1 - SA.x0 + 0.6, Math.hypot(6.3, 2.4), 1, 1).rotateX(-Math.PI / 2 - Math.atan2(2.4, 6.3)).translate((SA.x0 + SA.x1) / 2, SA.h + 1.2, (SA.z0 + SA.z1) / 2); add(g, roofM); }
+  { // brick gable closing the side of the lean-to roof (it rises 2.4 m from the front eave to the chancel wall)
+    const rise = z => 2.4 * (z - (SA.z0 + SA.z1) / 2 + 3.15) / 6.3, sh = new THREE.Shape([new THREE.Vector2(SA.z0, 0), new THREE.Vector2(SA.z1, 0), new THREE.Vector2(SA.z1, rise(SA.z1) - 0.02), new THREE.Vector2(SA.z0, rise(SA.z0) - 0.02)]);
+    add(worldUV(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }).translate(0, 0, -0.25).rotateY(-Math.PI / 2).translate(SA.x1 - 0.25, SA.h, 0), 2, 2), plainBrick); }
   // small brick bell turret on the ridge where nave meets chancel
   add(new THREE.BoxGeometry(1.4, 2.6, 1.4).translate(NV.x1 - 0.6, NV.h + 8.5 + 0.6, ncz), plainBrick); add(new THREE.ConeGeometry(1.15, 1.6, 4).rotateY(Math.PI / 4).translate(NV.x1 - 0.6, NV.h + 8.5 + 2.7, ncz), zinc); add(crossGeo(1.4).translate(NV.x1 - 0.6, NV.h + 8.5 + 3.4, ncz), ironM);
   // west porch

@@ -7,7 +7,7 @@
 // the flights joining it to the museum garden and to Putvinskio g. are in KFL (karo.js).
 const VB_Y = -3.5;
 // the Putvinskio steps: a landing at -2.5 and curved steps on arcs round P, from R0, n steps of tread t, between u uP..uE (a sloped bed uW..uP)
-const VF = { P: [140, -108], R0: 28.8, t: 1.4, n: 6, y: -2.5, uW: 138, uP: 142.5, uE: 158, top: -86.8, s: -88 };
+const VF = { P: [144, -100], R0: 20.4, t: 1.4, n: 6, y: -2.5, uW: 138, uP: 142.5, uE: 158, top: -86.8, s: -88 };
 function vFan(u, v) { // walkable level (relative to KLEV) on the landing and the curved steps, or null
   if (u < VF.uW || u > VF.uE || v <= VF.top || v > -55) return null; const r = Math.hypot(u - VF.P[0], v - VF.P[1]);
   if (r < VF.R0) return VF.y + 0.05; const i = Math.floor((r - VF.R0) / VF.t); return i < VF.n ? VF.y - (i + 1) / 6 + 0.05 : null; }
@@ -106,6 +106,8 @@ function buildVienybe() {
   const grid = M({ map: T3.grid, emissiveMap: T3.gridE, emissive: 0xffffff, emissiveIntensity: 0.04 + 1.5 * night, roughness: 0.55 });
   const organic = M({ map: T3.organic, emissiveMap: T3.organicE, emissive: 0xffffff, emissiveIntensity: 0.04 + 1.5 * night, roughness: 0.4, metalness: 0.15 });
   const topGlass = M({ color: 0x4f6f86, roughness: 0.06, metalness: 0.7, envMapIntensity: 1.2 }), blueGlass = M({ color: 0x2f6fa6, roughness: 0.08, metalness: 0.6 });
+  officeWindows(grid);officeWindows(organic);officeWindows(curtain,true);
+  for(const m of [blueGlass,topGlass])glassInterior(m,{w:5.4,d:7});
   const roof = M({ color: 0x4a4c4e, roughness: 0.9 }), logo = new THREE.MeshStandardMaterial({ map: T3.logo, transparent: true, alphaTest: 0.3, emissive: 0xffffff, emissiveMap: T3.logo, emissiveIntensity: 0.1 + night });
   const bushM = [0x3f5f2a, 0x4e6f30, 0x5d7c3a, 0x37522a].map(c => M({ color: c, roughness: 0.95 })), grassM = M({ color: 0xb6a46a, roughness: 0.95 });
   facadeMats.push(white, grid, organic, store); (window.__glow = window.__glow || []).push(logo);
@@ -158,7 +160,7 @@ function buildVienybe() {
     // ===== the steps down from V. Putvinskio g. between the BLC cube and B1 =====
     // a narrow straight flight with handrails along B1 (KFL, east), and to the west three steps to a landing from which
     // the curved amphitheatre steps with timber benches fan down to the square, a sloped bed of grasses against the cube
-    { const stepM = M({ map: T3.paving, color: 0xf0eee8, roughness: 0.7 }), edgeM = M({ color: 0x9d9a93, roughness: 0.7 }), tact = M({ color: 0x77797a, roughness: 0.9 });
+    { const stepM = M({ map: T3.paving, color: 0xf0eee8, roughness: 0.7 }), edgeM = M({ color: 0x86837c, roughness: 0.7 }), tact = M({ color: 0x77797a, roughness: 0.9 });
       const [PU, PV] = VF.P, th = (u, r) => Math.acos((u - PU) / r), at = (r, a) => [PU + r * Math.cos(a), PV + r * Math.sin(a)];
       const ringA = (r0, r1, a0, a1, n = 20) => { const P = []; for (let k = 0; k <= n; k++) P.push(at(r1, a0 + (a1 - a0) * k / n)); for (let k = n; k >= 0; k--) P.push(at(r0, a0 + (a1 - a0) * k / n)); return P; };
       const ring = (r0, r1, ua, ub, n = 24) => { const P = []; for (let k = 0; k <= n; k++) P.push(at(r1, th(ub, r1) + (th(ua, r1) - th(ub, r1)) * k / n)); for (let k = 0; k <= n; k++) P.push(at(r0, th(ua, r0) + (th(ub, r0) - th(ua, r0)) * k / n)); return P; };
@@ -175,7 +177,7 @@ function buildVienybe() {
         prism(edgeM, ring(R0 - 0.06, R0, uP, uE), FY + 0.05, FY + 0.058); }
       // the curved steps, every other one with two curved timber benches
       for (let i = 0; i < n; i++) { const r0 = R0 + i * t, r1 = r0 + t, tp = stTop(i);
-        prism(stepM, ring(r0, r1, uP, uE), Y - 0.7, tp); if (i < n - 1) prism(edgeM, ring(r1 - 0.06, r1, uP, uE), tp, tp + 0.008);
+        prism(stepM, ring(r0, r1, uP, uE), Y - 0.7, tp); if (i < n - 1) prism(edgeM, ring(r1 - 0.09, r1, uP, uE), tp, tp + 0.008);
         if (i % 2 || i === n - 1) continue;
         const rm = r0 + 0.38, a0 = th(uE - 0.6, rm), a1 = th(uP + 0.6, rm);
         for (const [f0, f1] of [[0.04, 0.46], [0.54, 0.96]]) { const b0 = a0 + (a1 - a0) * f0, b1 = a0 + (a1 - a0) * f1;
