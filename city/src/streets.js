@@ -32,7 +32,7 @@ function covered(x, z, self, pri) { // is (x,z) on another road's carriageway (o
 class Strip { constructor() { this.p = []; this.u = []; this.i = []; }
   // o: ri (own road), o0/o1 (lateral band, default the full width), step (sampling), cut: 1 = drop pieces on any other carriageway, 2 = only on more important ones
   add(l, width, yOff, along, scale, o = {}) {
-    const nearLanding = o.cut && G.x0 === 0 && G.z0 === CH &&
+    const nearLanding = o.cut &&
       l.some((x, i) => i % 2 === 0 && Math.abs(x - 83) < 20 && Math.abs(l[i + 1] - 520) < 12);
     const step = nearLanding ? 0.4 : o.step || 4;
     const hw = width / 2, o0 = o.o0 ?? -hw, o1 = o.o1 ?? hw, ri = o.ri ?? -1;

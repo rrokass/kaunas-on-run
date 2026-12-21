@@ -2,6 +2,15 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(process.argv[2] || '.'), port = +process.env.PORT || +process.argv[3] || 8765;
 const types = { '.html': 'text/html', '.json': 'application/json', '.bin': 'application/octet-stream', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const launch = process.argv.includes('--open-city');
+function openGame(url) {
+  const chrome = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
+    .filter(Boolean).map(dir => path.join(dir,'Google','Chrome','Application','chrome.exe')).find(p=>fs.existsSync(p));
+  const child = require('child_process').spawn(chrome || 'rundll32.exe',
+    chrome ? ['--new-window', url] : ['url.dll,FileProtocolHandler', url],
+    { detached: true, stdio: 'ignore' });
+  child.once('error', err => { console.error('Browser launch failed:', err.message); process.exitCode = 1; });
+  child.unref();
+}
 const server = http.createServer((q, r) => {
   let p;
   try { p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); }
@@ -24,7 +33,8 @@ function check(url) {
       res.once('end', () => res.statusCode === 200 ? resolve() :
         reject(new Error(url + ' returned HTTP ' + res.statusCode)));
     });
-    req.setTimeout(5000, () => req.destroy(new Error('Connection timed out')));
+    const deadline = setTimeout(() => req.destroy(new Error('Connection timed out')), 5000);
+    req.once('close', () => clearTimeout(deadline));
     req.once('error', reject);
   });
 }
@@ -39,13 +49,14 @@ server.once('listening', async () => {
   } catch (error) {
     console.error('Cannot load the game from ' + base, error.message);
     server.close();
-    process.exitCode = 1;
+    const portable = path.join(root,'city','Kaunas-3D.html');
+    if (!fs.existsSync(portable)) { process.exitCode = 1; return; }
+    console.log('Opening embedded city in Chrome:', portable);
+    openGame(require('url').pathToFileURL(portable).href);
     return;
   }
   console.log('Kaunas 3D is ready at ' + url);
   console.log('Keep this window open while playing. Press Ctrl+C to stop.');
-  require('child_process').execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url], err => {
-    if (err) console.error('Open the address above in your browser.', err.message);
-  });
+  openGame(url);
 });
 server.listen(port, host);

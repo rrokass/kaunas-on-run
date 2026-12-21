@@ -9,17 +9,33 @@ function paintAreas(g, rg, areas, gmg) {
     g.fillStyle = AREA_COL[k]; g.fill(path, 'evenodd'); if (rg) { rg.fillStyle = `rgb(0,${AREA_ROUGH[k] || 245},0)`; rg.fill(path, 'evenodd'); } }
 }
 function groundMesh(n, mat, yOff = 0) {
-  const pos = new Float32Array((n + 1) * (n + 1) * 3), uv = new Float32Array((n + 1) * (n + 1) * 2), uv1 = new Float32Array((n + 1) * (n + 1) * 2), idx = [];
   const nz = Math.max(1, Math.round(n * G.d / G.w));
+  const count=(nz+1)*(n+1), len=count+(yOff?0:4*n);
+  const pos=new Float32Array(len*3),uv=new Float32Array(len*2),uv1=new Float32Array(len*2),idx=[];
   for (let j = 0, p = 0; j <= nz; j++) for (let i = 0; i <= n; i++, p++) { const x = G.x0 + i * G.w / n, z = G.z0 + j * G.d / nz; pos.set([x, H(x, z) + yOff, z], p * 3); uv.set([i / n, 1 - j / nz], p * 2); uv1.set([x / 6, z / 6], p * 2); }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d = c2 + 1; idx.push(a, c2, b, b, c2, d); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, (nz + 1) * (n + 1) * 3), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, (nz + 1) * (n + 1) * 2), 2)); geo.setAttribute('uv1', new THREE.BufferAttribute(uv1.subarray(0, (nz + 1) * (n + 1) * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  if(!yOff){
+    const grid=io.grids.get(n); for(const i of grid)idx.push(i);
+    // Clockwise perimeter with a vertical skirt under each mixed-resolution edge.
+    const edge=[];
+    for(let i=0;i<n;i++)edge.push(i);
+    for(let i=0;i<n;i++)edge.push(i*(n+1)+n);
+    for(let i=0;i<n;i++)edge.push(count-1-i);
+    for(let i=0;i<n;i++)edge.push((n-i)*(n+1));
+    edge.forEach((a,i)=>{
+      const j=(i+1)%edge.length,b=edge[j],p=count+i,q=count+j;
+      pos.set([pos[3*a],pos[3*a+1]-10,pos[3*a+2]],3*p);
+      for(const v of [uv,uv1])v.set([v[a*2],v[a*2+1]],p*2);
+      idx.push(a,b,p,p,b,q);
+    });
+  }else for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d = c2 + 1; idx.push(a, c2, b, b, c2, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; return m;
 }
 function buildGround(lite) { // one 500 m chunk of painted, draped terrain
-  const PX = lite ? 256 : 512, s = PX / G.w, c = cv(PX), g = c.getContext('2d'), RP = lite ? 64 : 256, rs = RP / G.w, rc = cv(RP), rg = rc.getContext('2d');
+  const PX = [512, 512, 192, 96][CK.level], s = PX / G.w, c = cv(PX), g = c.getContext('2d'), RP = [256,256,64,32][CK.level], rs = RP / G.w, rc = cv(RP), rg = rc.getContext('2d');
   const urban = PAVED.some(b => b[0] < G.x1 && b[2] > G.x0 && b[1] < G.z1 && b[3] > G.z0);
-  g.fillStyle = '#6b6f50'; g.fillRect(0, 0, PX, PX); g.fillStyle = '#7d786f'; for (const b of PAVED) g.fillRect((b[0] - G.x0) * s, (b[1] - G.z0) * s, (b[2] - b[0]) * s, (b[3] - b[1]) * s); // paved centre only inside its boxes rg.fillStyle = 'rgb(0,225,0)'; rg.fillRect(0, 0, RP, RP);
+  g.fillStyle = '#6b6f50'; g.fillRect(0, 0, PX, PX); g.fillStyle = '#7d786f'; for (const b of PAVED) g.fillRect((b[0] - G.x0) * s, (b[1] - G.z0) * s, (b[2] - b[0]) * s, (b[3] - b[1]) * s); // paved centre only inside its boxes
+  rg.fillStyle = 'rgb(0,225,0)'; rg.fillRect(0, 0, RP, RP);
   g.setTransform(s, 0, 0, s, -G.x0 * s, -G.z0 * s); rg.setTransform(rs, 0, 0, rs, -G.x0 * rs, -G.z0 * rs);
   const gm = cv(Math.round(G.w / 4)), gmg = gm.getContext('2d', { willReadFrequently: true }); gmg.setTransform(0.25, 0, 0, 0.25, -G.x0 / 4, -G.z0 / 4); gmg.fillStyle = '#fff';
   paintAreas(g, rg, D.a.concat(bigNear()), gmg);
@@ -30,7 +46,7 @@ function buildGround(lite) { // one 500 m chunk of painted, draped terrain
   greenAt = (x, z) => { const i = Math.floor((x - gx0) / 4), j = Math.floor((z - gz0) / 4); return i >= 0 && j >= 0 && i < gw && j < gw && gd[(j * gw + i) * 4] > 100; };
   if (!T.groundN1) { T.groundN1 = T.groundN.clone(); T.groundN1.channel = 1; T.groundN1.needsUpdate = true; }
   const mat = new THREE.MeshStandardMaterial({ map: tex(c, true, false), roughnessMap: tex(rc, false, false), normalMap: T.groundN1, normalScale: new THREE.Vector2(0.8, 0.8), metalness: 0 });
-  const gmask = grassMask(lite); if (gmask) grassGround(mat, gmask);
+  const gmask = lite ? null : grassMask(lite); if (gmask) { CK.mask=gmask; grassGround(mat, gmask); }
   mat.userData.own = true; TGT.add(groundMesh(lite ? 25 : 60, mat));
 }
 function buildFarGround(ov, mr) { // whole-city landscape under the streamed chunks, seen from the air
@@ -44,7 +60,7 @@ function buildFarGround(ov, mr) { // whole-city landscape under the streamed chu
   fm.onBeforeCompile = sh => { // coarse 40 m landscape: hidden wherever a detailed chunk is loaded, so it never shows through cuttings and banks
     sh.uniforms.uLoaded = { value: FARMASK.tex };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWXZ; uniform sampler2D uLoaded;').replace('void main() {', 'void main() {\n  if (texture2D(uLoaded, (floor(vWXZ / ' + CH.toFixed(1) + ') + 32.5) / 64.0).r > 0.5) discard;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWXZ; uniform sampler2D uLoaded;').replace('void main() {', 'void main() {\n  if (texture2D(uLoaded, (floor(vWXZ / ' + CH.toFixed(1) + ') + 80.5) / 160.0).r > 0.5) discard;');
   };
   fm.customProgramCacheKey = () => 'farground';
   const m = groundMesh(Math.round(G.w / 40), fm, -1.4); scene.add(m);
@@ -52,8 +68,8 @@ function buildFarGround(ov, mr) { // whole-city landscape under the streamed chu
   far.position.set((G.x0 + G.x1) / 2, 40, (G.z0 + G.z1) / 2); scene.add(far);
 }
 
-const FARMASK = { n: new Int16Array(64 * 64), d: new Uint8Array(64 * 64 * 4), tex: null };
-FARMASK.tex = new THREE.DataTexture(FARMASK.d, 64, 64); FARMASK.tex.magFilter = FARMASK.tex.minFilter = THREE.NearestFilter; FARMASK.tex.needsUpdate = true;
-function farMask(cx, cz, on) { // count detailed chunks per 500 m cell; the far landscape is cut away under them
-  const i = cx + 32, j = cz + 32; if (i < 0 || j < 0 || i > 63 || j > 63) return; const o = j * 64 + i; FARMASK.n[o] = Math.max(0, FARMASK.n[o] + (on ? 1 : -1)); FARMASK.d[o * 4] = FARMASK.n[o] > 0 ? 255 : 0; FARMASK.tex.needsUpdate = true;
+const FARMASK = { n: new Int16Array(160 * 160), d: new Uint8Array(160 * 160 * 4), tex: null };
+FARMASK.tex = new THREE.DataTexture(FARMASK.d, 160, 160); FARMASK.tex.magFilter = FARMASK.tex.minFilter = THREE.NearestFilter; FARMASK.tex.needsUpdate = true;
+function farMask(cx, cz, on) { // count detailed chunks per streamed cell; the far landscape is cut away under them
+  const i = cx + 80, j = cz + 80; if (i < 0 || j < 0 || i > 159 || j > 159) return; const o = j * 160 + i; FARMASK.n[o] = Math.max(0, FARMASK.n[o] + (on ? 1 : -1)); FARMASK.d[o * 4] = FARMASK.n[o] > 0 ? 255 : 0; FARMASK.tex.needsUpdate = true;
 }

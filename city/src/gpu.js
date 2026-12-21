@@ -151,7 +151,7 @@ function wgBlades(mat, U, geo) {
   mat.normalNode = T.normalize(T.cameraViewMatrix.mul(T.vec4(T.normalize(T.vec3(s.mul(-0.35), 1, c.mul(0.35))), 0)).xyz); // blades sit in world space mat.needsUpdate = true;
 }
 function wgFarMask(fm) { // the coarse landscape is cut away wherever a detailed chunk is loaded
-  const T = TX, on = T.texture(FARMASK.tex, T.floor(T.positionWorld.xz.div(CH)).add(32.5).div(64)).r;
+  const T = TX, on = T.texture(FARMASK.tex, T.floor(T.positionWorld.xz.div(CH)).add(80.5).div(160)).r;
   fm.colorNode = T.Fn(() => { T.If(on.greaterThan(0.5), () => { T.Discard(); }); return T.materialColor; })(); fm.needsUpdate = true;
 }
 function wgBrick(m, bMap, rep) { // painted decor over tiled brick, as the brick-decor shader patch

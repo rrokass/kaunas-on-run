@@ -1,6 +1,11 @@
 // Controlled 1440p run. The same harness is injected into the archived baseline.
 const benchMode=new URLSearchParams(location.search).has('benchmark');
-const benchViews=[[85,48,425,0,-.24],[35,64,100,.32,-.44]];
+const benchViews=[
+  [85,48,425,0,-.24,'Bridge'],[35,64,100,.32,-.44,'Old Town'],
+  [1750,45,58,-1.48,-.22,'Laisves'],[2040,100,-588,.3,-.38,'Zaliakalnis'],
+  [-1350,110,-3980,.32,-.35,'Silainiai'],[27,100,704,0,-.4,'Aleksotas trees'],
+  [-185,80,-82,-.6,-.4,'Historic architecture'],[950,62,70,-1.57,-.28,'Fast traversal']
+];
 let benchView=0, benchStart=0, benchLast=0, benchFrames=[], benchResults=[];
 function benchSetup(){
   renderer.domElement.addEventListener('webglcontextlost',()=>{document.getElementById('benchReport').textContent='Invalid run - context lost';benchView=99;});
@@ -16,14 +21,21 @@ function benchSetup(){
 function benchCamera(){
   if(!benchMode||benchView>=benchViews.length)return;
   const [x,y,z,yaw,pitch]=benchViews[benchView];
-  camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+  const offset=benchView===7&&benchStart?Math.max(0,performance.now()-benchStart-3500)*.08:0;
+  if(!benchStart&&(player.x!==x||player.z!==z)){
+    lastWant=-Infinity;pendingFree=false;
+    // Keep speed prediction from treating a camera cut as driving.
+    if(typeof motion!=='undefined')motion.time=0;
+  }
+  player.x=x+offset;player.z=z;
+  camera.position.set(player.x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
 }
 function benchFrame(){
   if(!benchMode||benchView>=benchViews.length)return;
   const now=performance.now(),p=$('benchReport');
   if(!benchStart){
     p.textContent='Streaming '+chunks.size+' / '+want.length;
-    if(want.some(([,key])=>!chunks.has(key)))return;
+    if(want.some(([,key,,level])=>!chunks.has(key)||(level!==undefined&&chunks.get(key).level!==level)))return;
     benchStart=now;
   }
   if(now-benchStart<3500){p.textContent='Warming view '+(benchView+1);return;}
@@ -38,7 +50,7 @@ function benchFrame(){
   }
   const n=benchFrames.length,ms=benchFrames.reduce((a,b)=>a+b)/n,I=renderer.info;
   benchFrames.sort((a,b)=>a-b);
-  benchResults.push([BACKEND,renderer.domElement.width+'x'+renderer.domElement.height,benchView+1,n+' frames',(1000/ms).toFixed(2)+' fps',ms.toFixed(2)+' ms','p95 '+benchFrames[Math.floor(n*.95)].toFixed(2), (I.render.drawCalls??I.render.calls)+' draws',I.render.triangles+' triangles',I.memory.textures+' textures',I.memory.geometries+' geometries',chunks.size+' chunks',I.memory.total?mib(I.memory.total)+' tracked GPU':'',typeof sceneFootprint==='function'?sceneFootprint(now)+' scene estimate':''].join(' | '));
+  benchResults.push([BACKEND,renderer.domElement.width+'x'+renderer.domElement.height,benchViews[benchView][5],n+' frames',(1000/ms).toFixed(2)+' fps',ms.toFixed(2)+' ms','p95 '+benchFrames[Math.floor(n*.95)].toFixed(2), (I.render.drawCalls??I.render.calls)+' draws',I.render.triangles+' triangles',I.memory.textures+' textures',I.memory.geometries+' geometries',chunks.size+' chunks',I.memory.total?mib(I.memory.total)+' tracked GPU':'',typeof sceneFootprint==='function'?sceneFootprint(now)+' scene estimate':''].join(' | '));
   benchView++;benchStart=benchLast=0;benchFrames=[];
   if(benchView===benchViews.length)p.textContent='Benchmark complete\n'+benchResults.join('\n');
 }

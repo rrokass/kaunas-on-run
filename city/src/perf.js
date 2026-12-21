@@ -11,7 +11,7 @@ renderer.info.autoReset = false;
   document.head.appendChild(css);
   const b = document.createElement('button'); b.id = 'perfb'; b.type = 'button'; b.title = 'Performance (P)'; b.setAttribute('aria-expanded', 'false');
   const p = document.createElement('div'); p.id = 'perfp'; p.setAttribute('role', 'status');
-  p.innerHTML = '<div class="h">Rendering</div><div id="perft"></div><canvas id="perfc" width="452" height="92" aria-label="Frame time graph, last 120 frames"></canvas><button id="perfsw" type="button"></button>';
+  p.innerHTML = '<div class="h">Rendering</div><div id="perft"></div><div style="color:#72cfcb">FPS 0-120 &nbsp; <span style="color:#f2c14e">Frame ms</span></div><canvas id="perfc" width="452" height="92" aria-label="Frame time graph, last 120 frames"></canvas><button id="perfsw" type="button"></button>';
   graphicsMenu(p); $('hud').appendChild(b); $('hud').appendChild(p);
   const toggle = () => { PERF.open = !PERF.open; p.style.display = PERF.open ? 'block' : 'none'; b.setAttribute('aria-expanded', PERF.open); };
   b.onclick = e => { e.stopPropagation(); toggle(); };
@@ -21,8 +21,37 @@ renderer.info.autoReset = false;
   addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && e.target.tagName !== 'INPUT') toggle(); });
 }
 const BACKEND = WEBGPU ? (renderer.backend && renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGPU (WebGL 2 backend)') : 'WebGL 2';
-function perfBegin() { PERF.t0 = performance.now(); renderer.info.reset(); }
+function perfBegin() {
+  PERF.t0=performance.now();renderer.info.reset();
+  if(WEBGPU||!PERF.open)return;
+  const gl=renderer.getContext();
+  if(PERF.timer===undefined)PERF.timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const ext=PERF.timer;if(!ext)return;
+  if(PERF.query&&gl.getQueryParameter(PERF.query,gl.QUERY_RESULT_AVAILABLE)){
+    PERF.gpuMs=gl.getParameter(ext.GPU_DISJOINT_EXT)?null:gl.getQueryParameter(PERF.query,gl.QUERY_RESULT)/1e6;
+    gl.deleteQuery(PERF.query);PERF.query=null;
+  }
+  if(!PERF.query&&!gl.getQuery(ext.TIME_ELAPSED_EXT,gl.CURRENT_QUERY)){
+    PERF.query=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,PERF.query);PERF.timing=true;
+  }
+}
+function cityStats(row){
+  const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem);
+  const levels=[0,0,0,0];let visible=0;
+  for(const c of chunks.values()){
+    levels[c.level]++;
+    c.bounds??=new THREE.Box3(new THREE.Vector3(c.cx*CH,-30,c.cz*CH),new THREE.Vector3((c.cx+1)*CH,230,(c.cz+1)*CH));
+    if(frustum.intersectsBox(c.bounds))visible++;
+  }
+  return row('Chunks / in frustum',chunks.size+' / '+visible)+row('LOD 0 / 1 / 2 / 3',levels.join(' / '))+
+    row('View range',Math.round(quality.distance*viewScale)+' m')+row('Meshes',PERF.meshes)+
+    row('Batches / instances',PERF.batches+' / '+PERF.instances)+row('Geometry est.',mib(PERF.geoBytes))+
+    row('Textures est.',mib(PERF.textureBytes))+row('Queued / active packs',io.queue.length+' / '+io.active)+
+    row('Pending tiles',want.filter(w=>chunks.get(w[1])?.level!==w[3]).length)+row('Last build',lastBuild.toFixed(1)+' ms')+
+    row('Cache hits / reads',io.hits+' / '+(io.hits+io.misses))+row('GPU timer',PERF.gpuMs==null?'Unavailable':PERF.gpuMs.toFixed(2)+' ms');
+}
 function perfEnd() {
+  if(PERF.timing){renderer.getContext().endQuery(PERF.timer.TIME_ELAPSED_EXT);PERF.timing=false}
   const now = performance.now(), cpu = now - PERF.t0, dt = PERF.last ? now - PERF.last : 16.7; PERF.last = now;
   PERF.hist[PERF.hi = (PERF.hi + 1) % PERF.hist.length] = dt; PERF.acc += dt; PERF.n++; PERF.cpu += cpu; PERF.cpuN++;
   // GPU time: how long after this frame's submit the queue drains (WebGPU only; close to the GPU frame time when the GPU is the limit)
@@ -38,12 +67,19 @@ function perfEnd() {
     row('CPU per frame', `${cpuMs.toFixed(1)} ms`) + row('GPU queue latency', PERF.gpu != null ? `${PERF.gpu.toFixed(1)} ms` : (WEBGPU ? 'measuring…' : 'WebGPU only')) +
     row('Draw calls', (WEBGPU ? I.render.drawCalls : I.render.calls).toLocaleString('en')) + row('Triangles', I.render.triangles.toLocaleString('en')) +
     row('Geometries / textures', `${I.memory.geometries} / ${I.memory.textures}`) + row('Render size', `${w} × ${h} (scale ${PR.toFixed(2)})`) +
-    row('Tracked GPU', I.memory.total ? mib(I.memory.total) : 'Unavailable') + row('Scene estimate', sceneFootprint(now)) + row('JS heap',performance.memory ? mib(performance.memory.usedJSHeapSize) : 'Unavailable') + row('Shadows', !quality.shadow ? 'Off' : `${sun.shadow.mapSize.x} px, ±${sun.shadow.camera.right} m`) + row('Ambient occlusion', !quality.ao ? 'Off' : AO.cheap ? 'reduced (8 samples)' : 'full (16 samples)');
+    row('Tracked GPU', I.memory.total ? mib(I.memory.total) : 'Unavailable') + row('Scene estimate', sceneFootprint(now)) + cityStats(row) + row('JS heap',performance.memory ? mib(performance.memory.usedJSHeapSize) : 'Unavailable') + row('Shadows', !quality.shadow ? 'Off' : `${sun.shadow.mapSize.x} px, ±${sun.shadow.camera.right} m`) + row('Ambient occlusion', !quality.ao ? 'Off' : AO.cheap ? 'reduced (8 samples)' : 'full (16 samples)');
   const c = $('perfc'), g = c.getContext('2d'), W = c.width, Hc = c.height, top = Math.max(50, worst * 1.1);
   g.clearRect(0, 0, W, Hc); g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
   for (const ms of [16.7, 33.3]) { const y = Hc - ms / top * Hc; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   g.strokeStyle = '#f2c14e'; g.lineWidth = 2; g.beginPath();
   for (let i = 0; i < PERF.hist.length; i++) { const v = PERF.hist[(PERF.hi + 1 + i) % PERF.hist.length], x = i / (PERF.hist.length - 1) * W, y = Hc - Math.min(v, top) / top * Hc; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.strokeStyle='#72cfcb';g.beginPath();
+  for(let i=0;i<PERF.hist.length;i++){
+    const ms=PERF.hist[(PERF.hi+1+i)%PERF.hist.length];
+    const x=i/(PERF.hist.length-1)*W,y=Hc*(1-Math.min(1,ms?1000/ms/120:0));
+    if(i)g.lineTo(x,y);else g.moveTo(x,y);
+  }
   g.stroke();
 }
 if (window.__W) { window.__S = scene; window.__C = camera; window.__R = renderer; } /* ?gpudebug=1 */
@@ -53,13 +89,13 @@ function mib(n){return (n/1048576).toFixed(1)+' MiB'}
 function sceneFootprint(now){
   if(PERF.bytes && now-PERF.scanned<3000)return PERF.bytes;
   const arrays=new Set(),textures=new Set(),materials=new Set();
-  let bytes=0;
+  let bytes=0,textureBytes=0,meshes=0,batches=0,instances=0;
   function attr(a){
     const data=a?.array;
     if(data&&!arrays.has(data)){arrays.add(data);bytes+=data.byteLength}
   }
   scene.traverse(o=>{
-    if(!o.geometry)return;
+    if(!o.geometry)return;meshes++;if(o.isInstancedMesh){batches++;instances+=o.count}
     for(const a of Object.values(o.geometry.attributes))attr(a);
     attr(o.geometry.index);attr(o.instanceMatrix);attr(o.instanceColor);
     for(const m of Array.isArray(o.material)?o.material:[o.material]){
@@ -67,9 +103,9 @@ function sceneFootprint(now){
       for(const t of Object.values(m)){
         if(!t?.isTexture||t.isRenderTargetTexture||textures.has(t.source)||!t.image?.width)continue;
         textures.add(t.source);
-        bytes+=t.image.width*t.image.height*(t.type===THREE.HalfFloatType?8:4)*(t.generateMipmaps?4/3:1);
+        textureBytes+=t.image.width*t.image.height*(t.type===THREE.HalfFloatType?8:4)*(t.generateMipmaps?4/3:1);
       }
     }
   });
-  PERF.scanned=now;return PERF.bytes=mib(bytes);
+  Object.assign(PERF,{scanned:now,geoBytes:bytes,textureBytes,meshes,batches,instances});return PERF.bytes=mib(bytes+textureBytes);
 }

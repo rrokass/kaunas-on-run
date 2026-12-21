@@ -345,7 +345,7 @@ function busShelter(x,z,tx,tz,w) {
 // format has no crossing, shelter or contact line tags.
 function streetDetails() {
   // Two rows along the parish parking lane, leaving a clear centre.
-  if(G.z0===-1000 && (G.x0===1500 || G.x0===2000)) {
+  if(G.z0 < -500 && G.z1 > -1000 && G.x0 < 2500 && G.x1 > 1500) {
     for (const u of [-24.6,-15.3]) for(let v=8;v<58;v+=5.5) {
       const [x,z]=basWorld(u,v);
       if(!inChunk(x,z)||detailSeed(x,z,17)<.31||(u>-20&&Math.abs(v-49.35)<5))continue; // keep the side entrance stair clear

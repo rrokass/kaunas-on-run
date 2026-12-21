@@ -1,5 +1,5 @@
 let D = { b: [], a: [], r: [], t: [], w: [] }; // data of the chunk being built
-const CH = 500; // streaming chunk size, metres
+const CH = [192,256,384,500,512].find(n=>n===Number(new URLSearchParams(location.search).get("chunk")))||256; // streaming chunk size, metres
 let TR = null, BX0 = -9000, BZ0 = -9400, BX1 = 13000, BZ1 = 8200; // terrain grid and walkable bounds
 const LAT0 = 54.8972, LON0 = 23.8861, MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MZ = 110574;
 const clamp = THREE.MathUtils.clamp;
@@ -13,8 +13,8 @@ const setG = (x0, z0, x1, z1) => { G = { x0, z0, x1, z1, w: x1 - x0, d: z1 - z0 
 const ringsM = pg => pg.map(r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(r[i] / 10, r[i + 1] / 10); const n = a.length; if (n > 4 && a[0] === a[n - 2] && a[1] === a[n - 1]) a.length = n - 2; return a; });
 const linesM = l => l.map(v => v / 10);
 const bbox = pg => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const r = pg[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } return [x0 / 10, z0 / 10, x1 / 10, z1 / 10]; };
-// city-wide water mask (rivers, lakes), 6 m per pixel
-const WM = { s: 6 };
+// city-wide water mask (rivers, lakes), 5 m per pixel
+const WM = { s: 5 };
 function buildWaterMask(polys) {
   WM.w = Math.ceil((BX1 - BX0) / WM.s); WM.h = Math.ceil((BZ1 - BZ0) / WM.s);
   const c = document.createElement('canvas'); c.width = WM.w; c.height = WM.h; const g = c.getContext('2d');

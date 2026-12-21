@@ -7,7 +7,7 @@ const cut = (a, b, txt) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i 
 
 // --- page shell ---
 rep('<title>Kaunas old town walk</title>', '<title>Kaunas 3D city walk</title>');
-s = s.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="A first-person 3D walk and flight through all of Kaunas, Lithuania: about 99,000 OpenStreetMap buildings in all 11 districts, streamed in 500 m blocks on real terrain with the Nemunas and Neris valleys. Procedural PBR materials, physical sky and time of day, a radar and a GTA-style full map on M with waypoints and district travel.">');
+s = s.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="A first-person 3D walk and flight through all of Kaunas, Lithuania: about 99,000 OpenStreetMap buildings in all 11 districts, streamed in configurable blocks on real terrain with the Nemunas and Neris valleys. Procedural PBR materials, physical sky and time of day, a radar and a GTA-style full map on M with waypoints and district travel.">');
 rep('<h1>Kaunas old town</h1>', '<h1>Kaunas</h1>');
 rep('<script type="application/json" id="kdata">__KDATA__</script>\n', '');
 rep('<div id="top"><button id="flyBtn"', '<div id="top"><select id="dsel" aria-label="Travel to a district"></select><button id="flyBtn"');
@@ -71,7 +71,7 @@ rep("const pts = new THREE.Points(gg, glowMat); pts.frustumCulled = false; scene
 // water over the whole city, coarser grid
 rep("const STEP = 10, nx = Math.round(G.w / STEP), nz = Math.round(G.d / STEP), pos = [], uv = []", "const STEP = 14, nx = Math.round(G.w / STEP), nz = Math.round(G.d / STEP), pos = [], uv = []");
 // streaming manager goes before the player section
-rep("/* =====================================================================\n   5. PLAYER", P('stream.js') + "\n/* =====================================================================\n   5. PLAYER");
+rep("/* =====================================================================\n   5. PLAYER", [P('partition.js'),P('assets.js'),P('models.js'),P('stream.js'),P('scheduler.js')].join('\n') + "\n/* =====================================================================\n   5. PLAYER");
 
 // --- 5. player ---
 rep("const e = flying ? 420 : 110; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: flying ? 2000 : 900 }); sun.shadow.camera.updateProjectionMatrix();", "");
@@ -119,7 +119,7 @@ rep("const wet = (x, z) => !flying &&", "const wet = (x, z) => !flying && !onQua
 rep("function Hraw(x, z) {\n  const fx", "function Hbase(x, z) {\n  const fx");
 rep("const H = (x, z) => Hraw(x, z) - 3.4 * water(x, z) - castleMoat(x, z);", "const H0 = (x, z) => Hraw(x, z) - 3.4 * water(x, z) - castleMoat(x, z);\nconst H = (x, z) => { const h = H0(x, z), c = carveAt(x, z); return c < h ? c : h; };");
 rep("function buildGround(lite) { // one 500 m chunk of painted, draped terrain\n", "function buildGround(lite) { // one 500 m chunk of painted, draped terrain\n  carveChunk();\n");
-rep("TGT.add(groundMesh(lite ? 25 : 60, mat));", "TGT.add(groundMesh(G.x0===-500 && G.z0===-500 ? (lite?125:250) : (lite ? 25 : 125), mat));");
+rep("TGT.add(groundMesh(lite ? 25 : 60, mat));", "TGT.add(groundMesh(gridSteps[CK.level], mat));");
 rep("      for (const sd of [-1, 1]) { const x = res[i][0] - dz * hw * sd, z = res[i][1] + dx * hw * sd; this.p.push(x, Math.max(H(x, z), Hraw(x, z) - 0.4) + yOff, z);", "      const yc = roadCentreY(res[i][0], res[i][1]); // level across the width; the ground below is carved to match\n      for (const sd of [-1, 1]) { const x = res[i][0] - dz * hw * sd, z = res[i][1] + dx * hw * sd; this.p.push(x, yc + yOff, z);");
 rep("const keys = {}; let flying = false;", "const keys = {}; let flying = false; window.__p = player; window.__fly = () => { if (!flying) toggleFly(); };");
 cut('class Strip {', '// --- buildings ---', P('streets.js'));
@@ -177,7 +177,7 @@ rep('rdLawnCut(g);', 'rdLawnCut(g); jgLawnCut(g); kLawnCut(g); vLawnCut(g);');
 rep('paintAreas(g, rg, D.a.concat(bigNear()), gmg);', 'paintAreas(g, rg, D.a.concat(bigNear()), gmg); jgPaint(g, rg, gmg);');
 rep('water(x, z) > 0.15 || greenAt(x, z)', 'water(x, z) > 0.15 || greenAt(x, z) || jGrassBank(x,z)');
 rep('placeReda(); placeScience();', 'placeReda(); placeScience(); placeGeorge(); placeKaro(); placeVienybe();');
-rep('<option value="cathedral-air">Arkikatedra – panorama</option>', '<option value="cathedral-air">Arkikatedra – panorama</option><option value="george">Šv. Jurgio Kankinio bažnyčia</option><option value="george-door">Šv. Jurgio bažnyčia – durys</option><option value="george-air">Šv. Jurgio bažnyčia – panorama</option><option value="george-domus">Domus Pacis</option><option value="george-court">Bernardinų kiemas</option><option value="george-roof">Bernardinų vienuolynas – panorama</option><option value="george-steps">Pilies amfiteatras</option><option value="karo">Vytauto Didžiojo karo muziejus</option><option value="karo-tower">Karo muziejaus sodelis ir bokštas</option><option value="karo-air">Karo muziejus – panorama</option><option value="ciurlionis">M. K. Čiurlionio dailės muziejus</option><option value="vienybe">Vienybės aikštė</option><option value="vienybe-top">Vienybės aikštė – laiptai nuo Putvinskio g.</option><option value="vienybe-air">Vienybės aikštė – panorama</option>');
+rep('<option value="cathedral-air">Arkikatedra – panorama</option>', '<option value="cathedral-air">Arkikatedra – panorama</option><option value="george">Šv. Jurgio Kankinio bažnyčia</option><option value="george-door">Šv. Jurgio bažnyčia – durys</option><option value="george-air">Šv. Jurgio bažnyčia – panorama</option><option value="george-domus">Domus Pacis</option><option value="george-court">Bernardinų kiemas</option><option value="george-roof">Bernardinų vienuolynas – panorama</option><option value="george-steps">Pilies amfiteatras</option><option value="karo">Vytauto Didžiojo karo muziejus</option><option value="karo-fountain">Karo muziejus - fontanas</option><option value="karo-liberty">Laisv\u0117s paminklas</option><option value="karo-memorial">Ne\u017einomo kareivio kapas ir aukuras</option><option value="karo-tower">Karo muziejaus sodelis ir bokštas</option><option value="karo-air">Karo muziejus – panorama</option><option value="ciurlionis">M. K. Čiurlionio dailės muziejus</option><option value="vienybe">Vienybės aikštė</option><option value="vienybe-top">Vienybės aikštė – laiptai nuo Putvinskio g.</option><option value="vienybe-air">Vienybės aikštė – panorama</option>');
 rep("else if(target==='cathedral'||target==='cathedral-air')", "else if(target.startsWith('george'))visitGeorge(target);\n    else if(target.startsWith('karo')||target==='ciurlionis')visitKaro(target);\n    else if(target.startsWith('vienybe'))visitVienybe(target);\n    else if(target==='cathedral'||target==='cathedral-air')");
 rep("$('street').textContent = inVytTerrace(player.x,player.z) ?", "$('street').textContent = inGeorge(player.x,player.z,3) ? 'Šv. Jurgio Kankinio bažnyčia' : inAmph(player.x,player.z,1) ? 'Pilies amfiteatras' : inVytTerrace(player.x,player.z) ?");
 rep('const b = castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z))));', 'const b = kGrade(x,z,jGrade(x,z,castleGrade(x,z,msGrade(x,z,basGrade(x, z, Hbase(x, z))))));');
@@ -274,5 +274,7 @@ rep('const b = kGrade(x,z,jGrade(x,z,castleGrade(x,z,msGrade(x,z,basGrade(x, z, 
 rep('if (kBlocked(x,z,r) ||', 'if (sobBlocked(x,z,r) || kBlocked(x,z,r) ||');
 rep('function groundAt(x, z) { const kf = kFloor(x, z);', 'function groundAt(x, z) { if (sobSite(x, z)) return sobFloor(x, z); const kf = kFloor(x, z);');
 rep("msSite(player.x,player.z,4) ? 'Mokslo sala' :", "sobSite(player.x,player.z) ? 'Šv. arkangelo Mykolo bažnyčia' : msSite(player.x,player.z,4) ? 'Mokslo sala' :");
+rep('  updateStreetDetail(camera.position);','  updateStreetDetail(camera.position); animateKaro(t);');
+s = require('./phase2.cjs')(s);
 fs.writeFileSync(path.join(__dirname, 'index.html'), s);
 console.log('city/index.html', (s.length / 1024).toFixed(0), 'KB');
