@@ -1058,7 +1058,7 @@ function jMonastery(grp){
     flag.rotation.y=pi;
     flag.position.y=1.93;
     flag.applyMatrix4(mount);
-    townFlags.push({geo:cloth,grp,width:1.9,phase:1.3*i});
+    townFlags.push({geo:cloth,flag,width:1.9,phase:1.3*i,wall:true});
     waveTownFlags(0);
   }
   // downpipes, chimneys and roof lights

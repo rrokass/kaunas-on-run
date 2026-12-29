@@ -13,7 +13,7 @@ for(const f of ['index.html','Kaunas-3D.html','phase1-test.html']){
 }
 const terrain=read('src/ground.js').split('function groundMesh')[1].split('function buildGround')[0];
 const context={THREE:{
-  BufferGeometry:class{setAttribute(k,v){this[k]=v}setIndex(i){this.index=i}computeVertexNormals(){}},
+  BufferGeometry:class{attributes={};setAttribute(k,v){this[k]=this.attributes[k]=v}setIndex(i){this.index=i}computeVertexNormals(){this.setAttribute('normal',{array:new Float32Array(this.position.array.length),setXYZ(i,x,y,z){this.array.set([x,y,z],i*3)}})}},
   BufferAttribute:class{constructor(a){this.array=a}},Mesh:class{constructor(g){this.geometry=g}}
 },io:{grids:new Map()},H:(x,z)=>Math.sin(x/30)+Math.cos(z/20)};
 const {grid,make}=vm.runInNewContext(read('src/partition.js')+'\nfunction groundMesh'+terrain+';({grid:terrainIndices,make:groundMesh})',context);
@@ -23,13 +23,15 @@ function mesh(x,n){
   assert(g.position.array.every(Number.isFinite));
   assert.equal(g.index.length,6*n*n+24*n);
   assert(g.index.every(i=>i<g.position.array.length/3));
-  return g.position.array;
+  g.position.array.normals=g.normal.array;return g.position.array;
 }
 for(const n of [128,64,32]){
   const a=mesh(-256,n),b=mesh(0,n/2);
   for(let j=0;j<=n/2;j++){
     const i=3*(j*2*(n+1)+n),k=3*j*(n/2+1);
     assert.deepEqual(a.slice(i,i+3),b.slice(k,k+3));
+    assert.deepEqual(a.normals.slice(i,i+3),b.normals.slice(k,k+3)); // equal light on both sides of a chunk border
+    assert(Math.abs(Math.hypot(...a.normals.slice(i,i+3))-1)<1e-5);
   }
 }
 console.log('Mixed LOD shared edge samples and skirt indices OK');

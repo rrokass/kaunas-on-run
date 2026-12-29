@@ -7,7 +7,7 @@ function chunkTile(areas) { // 1 px per metre map tile for the radar and the ful
   g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3b6f8c'; for (const [l, w] of D.w) { const m = linesM(l); g.lineWidth = Math.max(2, w / 10); g.beginPath(); g.moveTo(m[0], m[1]); for (let i = 2; i < m.length; i += 2) g.lineTo(m[i], m[i + 1]); g.stroke(); }
   for (const b of D.b) fillA(b[0], '#3a414b');
   for (const [f, col, extra] of ROADSTY) { g.strokeStyle = col; for (const [l10, w10, k] of D.r) { if (!f(k)) continue; const l = linesM(l10); g.lineWidth = w10 / 10 + extra; g.beginPath(); g.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) g.lineTo(l[i], l[i + 1]); g.stroke(); } }
-  return c;
+  laTile(g); mcTile(g); dnTile(g); zmTile(g); ozTile(g); return c;
 }
 function buildChunk(key, lite, level) {
   const [cx, cz] = key.split('_').map(Number);
@@ -28,6 +28,7 @@ function buildChunk(key, lite, level) {
     buildTrees(); buildLamps();
   }
   if(level===2) buildTrees();
+  noiseTree(CK.group);
   if(level<3) CK.tile = chunkTile(D.a.concat(bigNear()));
   CK.group.traverse(o=>{
     if(!o.isMesh)return;
@@ -49,7 +50,8 @@ function unloadChunk(C) {
   if(!C.lite)GRASS.dirty=true;
   scene.remove(C.group); farMask(C.cx, C.cz, false);
   C.group.traverse(o => {
-    if (o.isInstancedMesh) o.dispose();
+    // The WebGPU renderer keeps a record per object, reachable from its shared material, until the object says it is gone.
+    if (o.userData.ins) insFree(o); if (o.isInstancedMesh || o.isBatchedMesh && !o.geometry.userData.keep) o.dispose(); else if (o.isMesh || o.isLine || o.isPoints || o.isSprite) o.dispatchEvent({ type: 'dispose' });
     if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
     const m = o.material; if (m && m.userData.own) { m.map && m.map.dispose(); m.roughnessMap && m.roughnessMap.dispose(); m.dispose(); }
   });

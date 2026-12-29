@@ -1,271 +1,260 @@
-// --- Vienybės aikštė (Unity Square) between K. Donelaičio and V. Putvinskio g., beside the War Museum garden:
-//     the light granite square with sweeping dark lines, raised planting islands with white concrete rims and
-//     timber decks (outlines from OSM), the dry fountain of jets, the steps down from V. Putvinskio g., and the
-//     buildings around it: the BLC glass cube and the Donelaičio g. 60 complex (the organic-window wing B1, the
-//     long block B with the colonnade and the glass top floor, the tower A).
-// Shares the War Museum frame (karo.js): u east, v south, y relative to KLEV(). The square is level at -3.5;
-// the flights joining it to the museum garden and to Putvinskio g. are in KFL (karo.js).
-const VB_Y = -3.5;
-// the Putvinskio steps: a landing at -2.5 and curved steps on arcs round P, from R0, n steps of tread t, between u uP..uE (a sloped bed uW..uP)
-const VF = { P: [144, -100], R0: 20.4, t: 1.4, n: 6, y: -2.5, uW: 138, uP: 142.5, uE: 158, top: -86.8, s: -88 };
-function vFan(u, v) { // walkable level (relative to KLEV) on the landing and the curved steps, or null
-  if (u < VF.uW || u > VF.uE || v <= VF.top || v > -55) return null; const r = Math.hypot(u - VF.P[0], v - VF.P[1]);
-  if (r < VF.R0) return VF.y + 0.05; const i = Math.floor((r - VF.R0) / VF.t); return i < VF.n ? VF.y - (i + 1) / 6 + 0.05 : null; }
-const VB_BEDS = [[3,138.3,50.7,135.7,52.7,133.8,55.4,132.9,58.1,133.4,60.4,134.9,61.9,138,64,142.6,64.6,145.4,64.6,146.5,61.4,146.3,58.2,145.6,55.5,144.3,53.8,142.1,52.5],[3,131.2,-0.2,136.7,-4.4,137.8,-4.9,138.7,-4.6,139.2,-3.9,139.4,-1.7,138.7,0.1,137.9,2,136.4,3.1,134.7,3.5,133.1,3,131.5,1.6,131.3,0.8],[3,135.6,-14.4,135.1,-13.9,134.3,-13.6,132.7,-14.2,131.6,-15.2,131.5,-17.1,131.7,-18.6,132.9,-20.1,134.4,-21.4,136.4,-22.2,137.8,-22.3,138.3,-21.9,138.4,-20.3,136.1,-16.4],[4,129.3,3.9,128.7,2.7,128.7,0.5,129,-2.1,128.4,-3.6,126.7,-4.4,124.6,-4.3,121.3,-2.9,118.7,-1.6,116.3,0.4,115.1,1.6,114.8,3.3,116.3,5.8,118.7,7.9,121.5,9,124.3,9.4,128.1,9.3,130.9,9.1,132.4,8.5,133,7.6,132.9,7,132.2,6.5,130.6,5.5,129.8,4.9],[4,136,-13.3,135.6,-14.4,136.1,-16.4,138.4,-20.3,138.3,-21.9,137.8,-22.3,136.4,-22.2,134.4,-21.4,132.9,-20.1,131.7,-18.6,131.5,-17.1,131.6,-15.2,132.7,-14.2,133.6,-13.3,133.9,-12.5,133.3,-11.9,132.2,-11.8,130.7,-12.2,129.8,-12.5,128.9,-13.5,128.5,-14.5,128.6,-15.7,128.6,-16.9,128.9,-18,130,-19.7,131.6,-20.8,134.3,-22,136.3,-22.5,137.8,-22.8,138.6,-23.7,139.1,-24.6,139.5,-25.1,140.4,-24.8,140.7,-23.3,140.6,-20.9,140.3,-18.6,139.8,-17.1,139.1,-15.5,138.6,-14.5,137.9,-13.6,137,-13.3],[4,147.3,-36.1,144.4,-37.6,142.1,-38.1,140.5,-37.6,140,-36.3,140.1,-35.3,141.7,-34.5,144.1,-34.2,146.3,-33.9,147.6,-34.3,148.3,-35,147.9,-35.5],[4,155.1,-35.5,153.1,-36.5,150.8,-37.3,149.1,-37.8,148.4,-37.4,148.8,-36,151.9,-33.9,154,-32.6,155.7,-32.5,156.6,-33.2,156.4,-34.3,156,-34.9],[4,143.9,-43,144.4,-42.6,147.9,-41.3,151.9,-40.7,153.5,-41.2,153.3,-42.1,151.1,-44.1,149.3,-45,147.5,-45.1,145.8,-44.9,144.3,-44],[4,96.5,-30.8,94.1,-32.7,93.9,-34.4,94.9,-35.8,97.7,-36.1,103,-35.3,108.3,-33.1,111.5,-31,113,-28.5,113.1,-26.1,111.7,-24,109.1,-21.5,105.9,-19.8,104.5,-19.9,104.3,-20.9,105.5,-23.5,106.9,-25.6,107.3,-26.9,106.6,-28.2,104.9,-29,101,-28.6,98.4,-29.8],[4,95,-27.2,92.8,-28.1,91.7,-29.4,91.4,-31.1,91.4,-33.3,89.7,-35.1,87.3,-35.7,85.7,-35.8,84.9,-35.1,84.9,-33.3,86.6,-30.6,88.9,-27.6,90.9,-25.3,93,-23.5,96.9,-20.8,99.1,-19.8,100.7,-19.9,102,-20.7,102.4,-22.5,101.8,-24.7,100.4,-26.3,98.8,-26.9,97.1,-27.2],[4,66,-29.3,65.4,-28.4,65.4,-26.9,67,-25.1,70.5,-23.2,77.5,-20.9,81.9,-20.3,83.5,-21.4,83.3,-23,81,-26.7,78.4,-29.2,75.9,-30.5,73.9,-31.3,71.1,-31.2,68.9,-30.7,67.3,-30.1],[4,84.6,-14.3,81.7,-13.9,79.4,-13.5,78,-13.1,76.6,-12.3,75.9,-11.6,75.5,-10.5,75.5,-9.4,76,-8.4,78,-6.9,81,-6.1,83.6,-6.2,84.1,-7,83.8,-7.8,82.2,-9.1,82.4,-10.6,83.3,-11.6,85.7,-11.6,87.8,-11.4,89.6,-11.9,90,-12.8,89.7,-13.5,88.7,-14.1,86.9,-14.3],[4,79.4,-2.8,81.8,-0.6,84.2,-0.2,87.4,-1,90.3,-3.7,93.2,-7.3,94.2,-9.8,94.4,-11.9,93.5,-12.3,91.7,-12.1,89.9,-11,88.9,-9,88.6,-6.1,88.5,-4.2,87.7,-2.7,86.2,-2.7,84.4,-3.1,82.2,-4.2,80.4,-4.9,79,-5.2,78.3,-5.1,78.1,-4.2,78.4,-3.6],[4,157.5,22.3,158.3,23.6,158.5,25.1,157.7,26.2,154.1,28.2,149.9,29.4,145.3,29.4,142.7,28.1,143.2,26.2,145.1,23.8,147.4,22.1,150,20.7,153.1,20.1,154.9,20.8,156.2,21.3],[4,138.3,50.7,143,48.2,145.7,47.6,150.2,47.4,154.9,48.3,156.7,50.9,157.4,54.8,156.2,59,153.7,61.7,149.9,63.9,145.4,64.6,146.5,61.4,146.3,58.2,145.6,55.5,144.3,53.8,142.1,52.5],[4,70.2,-7,70.1,2.4,70.6,5.8,72.9,7.5,75,7.3,75.5,5.4,74,0.8,72.4,-4.3,71.3,-8.9,71.5,-12.6,71.7,-14.5,71.6,-16.1,70.7,-16.5,69,-16,67.7,-12.5,70.2,-12.4]];
-// building footprints (local): the BLC cube, B1 (organic windows), B (colonnade, glass top floor), tower A
+// --- Vienybės aikštė (Unity Square) between K. Donelaičio and V. Putvinskio g., beside the War Museum garden.
+//     An upper terrace round the BLC cube (-2) and the main square (-3.5) are joined by an amphitheatre of curved steps with
+//     timber benches, a stepped fountain with a winding basin and a straight flight; white concrete dunes carry the beds and decks.
+//     Around it: the BLC cube, the wing B1 with organic windows, the long block B on columns with the glass top floor, the tower A.
+// Shares the War Museum frame (karo.js): u east, v south, y relative to KLEV(). Outlines are read off an aerial photo (px -> u, v) and OSM.
+const VB_Y = -3.5, VB_T = -2;
+const vbFront = u => 73.75 + .0217 * (u - 61); // where the square's paving meets the pavement of K. Donelaicio g. (donelaicio.js); the street is not quite parallel to the museum
 const VB_CUBE = [68, 138, -84, -43], VB_B1 = [164, 190, -84, -50], VB_B = [166, 182, -50, 28], VB_A = [164, 182, 28, 54];
 const vbIn = (u, v, r, m = 0) => u > r[0] - m && u < r[1] + m && v > r[2] - m && v < r[3] + m;
 const vbLocal = (x, z) => (x < 1640 || x > 1880 || z < -420 || z > -180) ? null : kmLocal(x, z);
-// OSM buildings replaced here (by footprint centre)
 function inVienybe(x, z) { const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; return [VB_CUBE, VB_B1, VB_B, VB_A].some(r => vbIn(u, v, r, 1)); }
-// the footways mapped across the square are drawn as its dark inlaid lines instead
 function vPaveSkip(x, z) { const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; return u > 59 && u < 166 && v > -89 && v < 75.5; }
 function vRoadSkip(x, z) { const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; return u > 59 && u < 166 && v > -85 && v < 75.5; }
-const vTreeSkip = (x, z) => { const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; return [VB_CUBE, VB_B1, VB_B, VB_A].some(r => vbIn(u, v, r, 2)) || u > 136 && u < 166 && v > -96 && v < -60 || u > 73 && u < 97 && v > 40 && v < 63; };
+const vTreeSkip = (x, z) => { const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; return u > 58 && u < 168 && v > -45 && v < 76 || [VB_CUBE, VB_B1, VB_B, VB_A].some(r => vbIn(u, v, r, 2)) || u > 136 && u < 166 && v > -93 && v < -40; };
 function vLawnCut(g) {
   if (!(KM.x > G.x0 - 300 && KM.x < G.x1 + 300 && KM.z > G.z0 - 300 && KM.z < G.z1 + 300)) return;
-  g.fillStyle = '#000'; g.beginPath(); for (const [u, v] of [[60, -43], [138, -43], [138, -96], [166, -96], [166, 77], [60, 77]]) g.lineTo(...kmWorld(u, v)); g.closePath(); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); for (const [u, v] of [[60, -46], [138, -46], [138, -96], [166, -96], [166, 77], [60, 77]]) g.lineTo(...kmWorld(u, v)); g.closePath(); g.fill();
+}
+// ---------- the shaped ground ----------
+const VP = (...a) => { const P = []; for (let i = 0; i < a.length; i += 2) P.push([(970 - a[i + 1]) / 5.34, (a[i] - 583) / 5.38]); return P; }; // aerial photo pixels -> [u, v]
+function vSmooth(P, n = 72, closed = true) { // Catmull-Rom through the points, evenly spaced
+  const N = P.length, Q = [], at = i => closed ? P[(i + N) % N] : P[Math.max(0, Math.min(N - 1, i))], m = closed ? N : N - 1;
+  for (let i = 0; i < m; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; for (let k = 0; k < 12; k++) { const t = k / 12, f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); Q.push([f(0), f(1)]); } }
+  Q.push(closed ? Q[0] : P[N - 1]); const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+  const out = [], T = L[L.length - 1], cnt = closed ? n : n - 1; for (let k = 0, j = 0; k < n; k++) { const s = T * k / cnt; while (j < L.length - 2 && L[j + 1] < s) j++; const q = (s - L[j]) / (L[j + 1] - L[j] || 1); out.push([Q[j][0] + (Q[j + 1][0] - Q[j][0]) * q, Q[j][1] + (Q[j + 1][1] - Q[j][1]) * q]); }
+  return out;
+}
+const vArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+function vInset(P, w) { // the outline moved inwards (w < 0: outwards), then relaxed so narrow tips do not fold over
+  const s = vArea(P) > 0 ? 1 : -1, n = P.length; let R = P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - s * dy / l * w, p[1] + s * dx / l * w]; });
+  for (let k = 0; k < (w > .4 ? 4 : 1); k++) R = R.map((p, i) => { const a = R[(i + n - 1) % n], b = R[(i + 1) % n]; return [p[0] * .5 + (a[0] + b[0]) * .25, p[1] * .5 + (a[1] + b[1]) * .25]; }); return R;
+}
+const vInside = (P, u, v) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const vDist = (P, u, v) => { let b = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [x, y] = P[j], dx = P[i][0] - x, dy = P[i][1] - y, t = clamp(((u - x) * dx + (v - y) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = Math.min(b, Math.hypot(u - x - dx * t, v - y - dy * t)); } return b; };
+let vbG_ = null;
+function vbGround() {
+  if (vbG_) return vbG_; const Y = VB_Y, T = VB_T, up = () => T, low = () => Y;
+  // lower edge of the curved steps: round the amphitheatre's centre, then along the fountain; n points up the steps, t is the tread
+  const C = [], A = [169, -43], pi = Math.PI; for (let k = 0; k <= 34; k++) { const a = pi + 1.127 * (1 - k / 34); C.push({ p: [A[0] + 14 * Math.cos(a), A[1] + 14 * Math.sin(a)], n: [Math.cos(a), Math.sin(a)], t: 1.4 }); }
+  const S = vSmooth([[155, -43], [155.5, -36], [154.8, -28], [152.5, -19], [148, -12.5], [141, -9.4], [133, -8.7], [125, -9.4], [118, -9.4], [110, -9.4]], 90, false);
+  for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[Math.min(S.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); C.push({ p: S[i], n: [-dy / l, dx / l], t: 1.4 - .25 * clamp((S[i][1] + 43) / 18, 0, 1) }); }
+  const dune = (O, base, h, w, beds = [], decks = [], n = 72) => { const o = vSmooth(O, n); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of o) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } return { o, p: vInset(o, w), base, h, w, bb: [u0, u1, v0, v1], beds: beds.map(b => vSmooth(b, 44)), decks: decks.map(b => vSmooth(b, 44)) }; };
+  const grow = (P, d) => vInset(vSmooth(P, 40), -d);
+  const eA = VP(471,162,485,145,505,140,511,146,495,158,478,163), eB = VP(489,176,503,168,520,166,526,174,522,181,505,181), eC = VP(562,180,568,178,576,190,582,205,572,206,562,198), big = VP(567,285,585,275,610,275,625,258,635,256,640,285,637,320,620,345,600,351,580,335,568,305);
+  const D = [
+    dune(VP(333,165,352,138,386,124,416,124,419,150,411,190,418,226,402,241,378,228,356,207,337,190), u => Y + 1.6 * (157 - u) / 17.5, .42, .7, [VP(345,158,356,150,363,155,363,185,358,197,347,190,343,172), VP(388,150,403,134,411,135,410,150,398,168,387,175,384,165), VP(388,185,398,176,404,180,406,200,403,218,393,219,386,205)]),
+    dune(VP(402,250,412,246,425,262,430,282,421,304,406,302,399,280), up, .34, .6, [VP(404,265,414,262,424,272,426,282,418,295,408,295,403,280)], [], 48),
+    dune(VP(389,400,401,360,425,318,437,312,460,335,490,370,505,420,520,450,560,470,600,485,630,490,633,530,633,575,600,592,540,602,505,612,470,640,440,643,415,620,400,580,387,520,386,450), up, .3, 1.5,
+      [VP(395,440,400,405,412,378,435,364,455,370,475,390,482,408,474,414,452,402,440,398,433,408,432,430,424,450,410,470,398,470), VP(462,425,478,427,482,440,472,465,455,490,425,512,402,521,396,512,400,492,412,484,430,484,440,470,445,448), VP(480,530,482,545,478,580,462,610,446,626,432,620,422,595,423,570,436,548,460,532), VP(520,492,529,494,531,525,545,535,558,525,560,540,550,560,538,567,524,552,517,530), VP(525,468,540,466,565,480,585,500,591,520,588,540,575,555,567,552,567,535,576,518,574,500,555,494,535,492), VP(630,504,632,512,630,525,624,536,617,535,620,520), VP(504,592,530,594,570,588,605,574,626,568,628,575,620,588,595,596,560,597,530,599,524,608,510,604)],
+      [VP(433,402,444,397,468,412,462,425,448,432,440,450,436,478,425,484,412,478,418,462,432,445,434,425), VP(533,495,555,494,574,500,576,515,568,532,562,520,548,522,543,531,533,528)], 120),
+    dune(VP(693,140,700,120,718,107,735,112,752,140,763,180,760,210,745,225,725,215,705,185), low, .42, 1.1, [VP(696,145,706,125,722,119,734,130,742,160,744,190,735,205,715,190,700,165)]),
+    dune(VP(814,150,822,125,845,110,880,104,920,110,945,135,953,170,945,210,925,240,895,253,870,250,845,225,825,185), low, .45, 1.2, [VP(838,160,848,135,870,122,895,120,920,135,928,160,927,182,900,180,878,185,864,200,857,222,845,200)], [VP(858,222,866,200,880,186,905,180,928,183,925,215,905,243,890,247,870,241)], 84),
+    dune(VP(446,222,452,208,480,206,510,215,524,230,528,250,526,265,512,280,490,280,468,264,452,242), up, .34, .6, [VP(453,215,470,213,495,218,517,228,517,238,500,239,480,228,465,228,460,238), VP(523,250,523,260,512,272,498,276,482,266,470,252,490,262,512,262)], [VP(467,232,480,228,500,238,514,242,514,254,500,264,482,262,468,246)]),
+    dune(grow(eA, .8), () => Y + .75, .3, .5, [eA], [], 40), dune(grow(eB, .8), () => Y + .4, .3, .5, [eB], [], 40), dune(grow(eC, .7), low, .4, .45, [eC], [], 40), dune(grow(big, 1.3), low, .5, .9, [big], [], 64)];
+  // the winding basin: centre line [u, v, half width, water level above the square], falling over two weirs
+  const W = [[153.4, -6.4, 1.1, .62], [151.5, -6.6, 1.6, .62], [148.7, -6.1, 1.6, .62], [147, -5, 1.15, .62], [146.4, -4.5, 1.05, .44], [144.6, -1.9, .85, .44], [143.2, 1, .9, .44], [140.6, 4.2, 1, .44], [139.9, 4.7, 1, .27], [137.2, 6.1, 1.05, .27], [134.4, 6.2, 1.05, .27], [132.3, 4.2, .9, .27], [131.2, 1, .85, .27], [130, -2.6, 1, .27], [128, -5, 1.35, .27], [125, -6.1, 1.7, .27], [121.8, -6, 1.6, .27], [119, -4.7, 1, .27]];
+  const M = vSmooth(W.map(w => [w[0], w[1]]), 100, false).map((p, i, a) => { let b = 1e9, q = 0; for (let j = 0; j + 1 < W.length; j++) { const dx = W[j + 1][0] - W[j][0], dy = W[j + 1][1] - W[j][1], t = clamp(((p[0] - W[j][0]) * dx + (p[1] - W[j][1]) * dy) / (dx * dx + dy * dy), 0, 1), d = Math.hypot(p[0] - W[j][0] - dx * t, p[1] - W[j][1] - dy * t); if (d < b) { b = d; q = j + t; } }
+    const j = Math.min(W.length - 2, Math.floor(q)), f = q - j, c = a[Math.max(0, i - 1)], e = a[Math.min(a.length - 1, i + 1)], l = Math.hypot(e[0] - c[0], e[1] - c[1]); return { p, n: [-(e[1] - c[1]) / l, (e[0] - c[0]) / l], w: W[j][2] + (W[j + 1][2] - W[j][2]) * f, y: f < .5 ? W[j][3] : W[j + 1][3] }; });
+  return vbG_ = { C, D, M };
+}
+const VS = { u: 158.7, v: -74, t: .4 }, VL = { u0: 90, u1: 115, v0: 2, t: .9375 }; // the straight flight along B1; the one down to the square
+function vCurve(u, v) { let b = 1e9, q = null; for (const c of vbGround().C) { const d = (u - c.p[0]) ** 2 + (v - c.p[1]) ** 2; if (d < b) { b = d; q = c; } } return [(u - q.p[0]) * q.n[0] + (v - q.p[1]) * q.n[1], q.t]; }
+function vBase(u, v) { // paving level without the dunes
+  if (u < VL.u1) { if (v > 9.5) return VB_Y; if (u > VL.u0 && v > VL.v0) return VB_T - (Math.floor((v - VL.v0) / VL.t) + 1) / 6; return VB_T; }
+  if (u > VS.u) { if (v < VS.v) return VB_T; const k = Math.floor((v - VS.v) / VS.t); return k < 8 ? VB_T - (k + 1) / 6 : VB_Y; }
+  if (v > 0) return VB_Y; const [d, t] = vCurve(u, v); return d <= 0 ? VB_Y : VB_Y + Math.min(9, Math.floor(d / t) + 1) / 6;
+}
+function vDune(d, u, v) { const b = d.bb; if (u < b[0] || u > b[1] || v < b[2] || v > b[3] || !vInside(d.o, u, v)) return -1e9; const t = Math.min(1, vDist(d.o, u, v) / d.w); return d.base(u) + d.h * t * t * (3 - 2 * t); }
+function vFloor(u, v) { // walkable level (relative to KLEV) on the square, or null
+  if (u > 60 && u < 68 && v > -52 && v < -43) return VB_T + .05; if (u < 62.4 || u > 169 || v < -91.7 || v > vbFront(u) + .03 || v < -43 && u < 138 && !(u < 68 && v > -46) || u > 164 && v < -43 || u < 66.4 && v > 10 && v < 70.4) return null;
+  let y = vBase(u, v) + .05; for (const d of vbGround().D) y = Math.max(y, vDune(d, u, v) + .01);
+  if (u > 117 && u < 156 && v > -9 && v < 8.5) for (const m of vbGround().M) if (Math.hypot(u - m.p[0], v - m.p[1]) < m.w) { y = VB_Y + m.y - .18; break; }
+  return y;
+}
+function vBlocked(x, z, r) { // a rise of more than one high step stops the walker; so do the pavilion and the cube's shop fronts
+  const l = vbLocal(x, z); if (!l) return false; const [u, v] = l; if (u < 60 || u > 169 || v < -92 || v > 77) return false;
+  if (u > 65.4 - r && u < 70 + r && v > -9.4 - r && v < 1.4 + r) return true; if (u > 161 && u < 164.6 && v > -40 && v < 15) { const i = Math.round((v + 38) / 4.2), c = -38 + i * 4.2; if (i >= 0 && i < 13 && Math.abs(Math.abs(v - c) - .95) < .3 + r && Math.abs(u - (i > 9 ? 161.8 : 163.7)) < .36 + r) return true; }
+  const f = vFloor(u, v);
+  return f !== null && r === .32 && Math.hypot(x - player.x, z - player.z) < 1.5 && KLEV() + f - player.feet > .56;
 }
 let vbGroup = null;
-function placeVienybe() { if (KM.x >= G.x0 && KM.x < G.x1 && KM.z >= G.z0 && KM.z < G.z1) { if (!vbGroup) vbGroup = buildVienybe(); TGT.add(vbGroup); } }
+function placeVienybe() { if (KM.x >= G.x0 && KM.x < G.x1 && KM.z >= G.z0 && KM.z < G.z1) { if (!vbGroup) vbGroup = buildVienybe(); TGT.add(vbGroup); vbTrees(); } }
+function vbTrees() { // the old tree in its round bed, pines, birches and young trees in the beds, the chestnut by the cube
+  const P = new PlantList(); for (const [u, v, k, s] of [[153, 58, 'ash', .62], [151, 24.5, 'pine', .2], [141, -79, 'chestnut', .62], [105, -31, 'birch', .5], [98, -33, 'birch', .42], [110, -29.5, 'maple', .4], [89, -30.5, 'pine', .3], [86.5, -11.5, 'pine', .3], [92.5, -8.5, 'birch', .5], [90, -2.6, 'maple', .42], [79, -10.5, 'pine', .24], [73, -25, 'pine', .26], [131, 6.6, 'maple', .3], [140.5, -20, 'birch', .4]]) {
+    const [x, z] = kmWorld(u, v); P.add(x, z, k, s); P.d[P.d.length - 7] = KLEV() + (vFloor(u, v) ?? VB_T) - .05; }
+  plantList(P, 'vienybe', KM.x + 110, KM.z);
+}
 function visitVienybe(target) {
   const air = target === 'vienybe-air', top = target === 'vienybe-top';
   if (flying !== air) toggleFly();
-  const [u, v, tu, tv] = air ? [118, 110, 112, -20] : top ? [152, -92, 140, 20] : [112, 68, 110, -40];
+  const [u, v, tu, tv] = air ? [118, 110, 112, -20] : top ? [160.5, -80, 146, 10] : [100, 60, 128, -40];
   const [x, z] = kmWorld(u, v), [tx, tz] = kmWorld(tu, tv);
   travel(x, z); player.feet = air ? KLEV() + 42 : groundAt(x, z); player.ground = !air;
-  player.yaw = Math.atan2(x - tx, z - tz); player.pitch = air ? -0.45 : top ? -0.12 : 0.1;
+  player.yaw = Math.atan2(x - tx, z - tz); player.pitch = air ? -0.45 : top ? -0.12 : 0.06;
 }
-function vbTex() {
-  const T3 = {};
-  { // granite slabs, 1.2 x 0.6 m in a running bond, 6 m tile
-    const c = cv(512), g = c.getContext('2d'), s = 512 / 6; g.fillStyle = '#c9c7c2'; g.fillRect(0, 0, 512, 512);
-    for (let r = 0; r < 10; r++) for (let k = -1; k < 6; k++) { const x = (k * 1.2 + (r % 2) * 0.6) * s, y = r * 0.6 * s, t = 188 + 26 * ih(r, k, 5);
-      g.fillStyle = `rgb(${t},${t - 2},${t - 6})`; g.fillRect(x + 1, y + 1, 1.2 * s - 2, 0.6 * s - 2); }
-    for (let i = 0; i < 9000; i++) { const t = ih(i, 1, 9) > 0.5 ? 255 : 90; g.fillStyle = `rgba(${t},${t},${t},0.07)`; g.fillRect(ih(i, 2, 9) * 512, ih(i, 3, 9) * 512, 1.5, 1.5); }
-    T3.paving = tex(c, true);
-  }
-  { // BLC curtain wall: a 6 m x 3.6 m tile of four panels, mullions, a fritted band and a spandrel
-    const c = cv(256), g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#9fb6c6'); gr.addColorStop(0.6, '#6f8ea3'); gr.addColorStop(1, '#5d7b90'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(255,255,255,${0.04 + 0.08 * ih(k, 4, 1)})`; g.fillRect(k * 64, 0, 64, 256); }
-    g.fillStyle = 'rgba(235,240,242,0.55)'; for (let y = 176; y < 214; y += 5) g.fillRect(0, y, 256, 2); // fritted stripes
-    g.fillStyle = '#3a4a55'; g.fillRect(0, 214, 256, 42); // spandrel
-    g.fillStyle = '#c8d0d4'; for (let k = 0; k <= 4; k++) g.fillRect(k * 64 - 2, 0, 4, 256); g.fillRect(0, 212, 256, 4); g.fillRect(0, 0, 256, 3);
-    T3.curtain = tex(c, true);
-  }
-  { // block B / tower A: one bay x one storey, a square deep window in a white grid
-    const c = cv(128), g = c.getContext('2d'); g.fillStyle = '#ecebe6'; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = '#b9b8b2'; g.fillRect(22, 18, 84, 4); g.fillRect(22, 18, 4, 92);
-    const gr = g.createLinearGradient(0, 22, 0, 108); gr.addColorStop(0, '#3a5970'); gr.addColorStop(1, '#1b2c3a'); g.fillStyle = gr; g.fillRect(26, 22, 78, 88);
-    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(26, 22, 78, 10); g.fillStyle = '#8c949a'; g.fillRect(64, 22, 2, 88);
-    T3.grid = tex(c, true);
-    const e = cv(512), h = e.getContext('2d'); h.fillStyle = '#000'; h.fillRect(0, 0, 512, 512); // 4 x 4 bays, some lit at night
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (ih(i, j, 31) > 0.45) { h.fillStyle = ih(i, j, 7) > 0.5 ? '#ffd9a0' : '#f4efe0'; h.fillRect(i * 128 + 26, j * 128 + 22, 78, 88); }
-    T3.gridE = tex(e, true);
-  }
-  { // B1: the organic windows (whole facade, 40 x 22 m)
-    const c = cv(1024, 560), g = c.getContext('2d'), e = cv(1024, 560), h = e.getContext('2d'), s = 1024 / 40;
-    g.fillStyle = '#f1f0ec'; g.fillRect(0, 0, 1024, 560); h.fillStyle = '#000'; h.fillRect(0, 0, 1024, 560);
-    const rr = (gg, x, y, w, hh, r) => { gg.beginPath(); gg.moveTo(x + r, y); gg.arcTo(x + w, y, x + w, y + hh, r); gg.arcTo(x + w, y + hh, x, y + hh, r); gg.arcTo(x, y + hh, x, y, r); gg.arcTo(x, y, x + w, y, r); gg.closePath(); gg.fill(); };
-    for (let f = 0; f < 6; f++) { let x = 0.8 + 1.4 * ih(f, 0, 3); const y = 22 - (f + 1) * 3.55 + 0.55;
-      while (x < 38) { const w = 2.2 + 4.2 * ih(f, x | 0, 5), hh = 2.1 + 0.5 * ih(f, x | 0, 6), dy = 0.3 * (ih(f, x | 0, 8) - 0.5);
-        if (x + w > 39.2) break;
-        const gr = g.createLinearGradient(0, (y + dy) * s, 0, (y + dy + hh) * s); gr.addColorStop(0, '#5e7f97'); gr.addColorStop(1, '#22323f'); g.fillStyle = gr;
-        rr(g, x * s, (y + dy) * s, w * s, hh * s, 0.9 * s); if (ih(f, x | 0, 12) > 0.5) { h.fillStyle = '#ffdcae'; rr(h, x * s, (y + dy) * s, w * s, hh * s, 0.9 * s); }
-        x += w + 0.7 + 1.6 * ih(f, x | 0, 9); } }
-    T3.organic = tex(c, true, false); T3.organicE = tex(e, true, false);
-  }
-  { // the BLC logo: a teal ring with the b, and "lc"
-    const c = cv(512, 256), g = c.getContext('2d'); g.clearRect(0, 0, 512, 256);
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 136, 104, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2aa6a0'; g.beginPath(); g.arc(128, 136, 92, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff'; g.font = 'bold 180px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('b', 128, 128);
-    g.fillStyle = '#2aa6a0'; g.font = 'bold 190px sans-serif'; g.fillText('lc', 372, 120);
-    T3.logo = tex(c, true, false);
-  }
-  { // wood slats
-    const c = cv(128), g = c.getContext('2d'); g.fillStyle = '#8a6646'; g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(${ih(i, 1, 2) > 0.5 ? 60 : 160},${ih(i, 1, 2) > 0.5 ? 40 : 120},20,0.25)`; g.fillRect(0, i * 8, 128, 6); g.fillStyle = 'rgba(30,20,10,0.6)'; g.fillRect(0, i * 8 + 6, 128, 2); }
-    T3.wood = tex(c, true);
-  }
-  return T3;
-}
+function vAnimate(t) { if (vbGroup?.parent && Math.hypot(player.x - KM.x - 110, player.z - KM.z) < 170) vbGroup.userData.run(t); }
 function buildVienybe() {
-  const grp = new THREE.Group(), T3 = vbTex(), part = castleParts(grp), Y = VB_Y;
-  const M = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85 }, o));
-  const add = (m, g) => part(m, g.index ? g.toNonIndexed() : g);
-  const box = (m, x0, x1, y0, y1, z0, z1) => add(m, kUV(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 2));
-  const white = M({ color: 0xf2f1ec, roughness: 0.6, emissive: 0x2b2722, emissiveIntensity: 0.04 + 1.5 * night });
-  const conc = M({ color: 0xe4e2dc, roughness: 0.75 }), soil = M({ color: 0x3c2f24, roughness: 1 }), wood = M({ map: T3.wood, roughness: 0.8 });
-  const steel = M({ color: 0xb9bdbf, roughness: 0.3, metalness: 0.8 }), darkM = M({ color: 0x24282b, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  const paving = M({ map: T3.paving, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const wet = new THREE.MeshStandardMaterial({ color: 0x5b6266, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  const spray = new THREE.MeshStandardMaterial({ color: 0xe8f2f6, transparent: true, opacity: 0.5, depthWrite: false, roughness: 0.1 });
-  const curtain = M({ map: T3.curtain, color: 0xe4edf3, roughness: 0.1, metalness: 0.45, envMapIntensity: 1.6 });
-  const store = glassInterior(M({ color: 0x2b3a44, roughness: 0.1, metalness: 0.3, emissive: 0x6a4220, emissiveIntensity: 0.04 + night }), { w: 6, d: 10 });
-  const grid = M({ map: T3.grid, emissiveMap: T3.gridE, emissive: 0xffffff, emissiveIntensity: 0.04 + 1.5 * night, roughness: 0.55 });
-  const organic = M({ map: T3.organic, emissiveMap: T3.organicE, emissive: 0xffffff, emissiveIntensity: 0.04 + 1.5 * night, roughness: 0.4, metalness: 0.15 });
-  const topGlass = M({ color: 0x4f6f86, roughness: 0.06, metalness: 0.7, envMapIntensity: 1.2 }), blueGlass = M({ color: 0x2f6fa6, roughness: 0.08, metalness: 0.6 });
-  officeWindows(grid);officeWindows(organic);officeWindows(curtain,true);
-  for(const m of [blueGlass,topGlass])glassInterior(m,{w:5.4,d:7});
-  const roof = M({ color: 0x4a4c4e, roughness: 0.9 }), logo = new THREE.MeshStandardMaterial({ map: T3.logo, transparent: true, alphaTest: 0.3, emissive: 0xffffff, emissiveMap: T3.logo, emissiveIntensity: 0.1 + night });
-  const bushM = [0x3f5f2a, 0x4e6f30, 0x5d7c3a, 0x37522a].map(c => M({ color: c, roughness: 0.95 })), grassM = M({ color: 0xb6a46a, roughness: 0.95 });
-  facadeMats.push(white, grid, organic, store); (window.__glow = window.__glow || []).push(logo);
-  // ===== the square: granite slabs from the museum steps to the buildings, up to V. Putvinskio g. =====
-  { const sh = new THREE.Shape(); [[66, -43], [138, -43], [138, -84.4], [166, -84.4], [166, 76.5], [66, 76.5]].forEach(([u, v], i) => i ? sh.lineTo(u, -v) : sh.moveTo(u, -v));
-    const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(0, Y + 0.04, 0), uv = g.attributes.uv, p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6, p.getZ(i) / 6); add(paving, g); }
-  // the sweeping dark lines inlaid in the paving
-  const line = (pts) => { const crv = new THREE.CatmullRomCurve3(pts.map(([u, v]) => new THREE.Vector3(u, 0, v))), n = 90, pos = [];
-    for (let i = 0; i < n; i++) { const a = crv.getPoint(i / n), b = crv.getPoint((i + 1) / n), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * 0.08, nz = dx / L * 0.08, y = Y + 0.05;
-      pos.push(a.x - nx, y, a.z - nz, a.x + nx, y, a.z + nz, b.x + nx, y, b.z + nz, a.x - nx, y, a.z - nz, b.x + nx, y, b.z + nz, b.x - nx, y, b.z - nz); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals();
-    for (let i = 0; i < g.attributes.normal.count; i++) g.attributes.normal.setXYZ(i, 0, 1, 0); add(darkM, g); };
-  line([[66, 12], [95, 4], [128, -6], [150, -20], [156, -36], [157, -60], [158, -84]]);
-  line([[66, 22], [82, 34], [96, 52], [104, 76]]);
-  line([[112, 76], [124, 58], [142, 44], [160, 37], [166, 36]]);
-  line([[100, -42], [110, -30], [126, -26], [142, -28], [160, -27]]);
-  line([[125, 76], [131, 66], [133, 56]]);
-  // ===== raised planting islands: white concrete rims, shrubs and grasses, timber decks =====
-  { const rnd = rng(9461);
-    for (const b of VB_BEDS) { const kind = b[0], P = []; for (let i = 1; i < b.length; i += 2) P.push([b[i], b[i + 1]]);
-      // the rim: the outline pushed out 0.4 m along the averaged edge normals
-      let area = 0; for (let i = 0; i < P.length; i++) { const [a, c] = [P[i], P[(i + 1) % P.length]]; area += a[0] * c[1] - c[0] * a[1]; } const sg = area > 0 ? 1 : -1;
-      const out = P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length]; let n1 = [p[1] - a[1], a[0] - p[0]], n2 = [c[1] - p[1], p[0] - c[0]];
-        const l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1; let nx = n1[0] / l1 + n2[0] / l2, nz = n1[1] / l1 + n2[1] / l2; const l = Math.hypot(nx, nz) || 1; return [p[0] + sg * nx / l * 0.4, p[1] + sg * nz / l * 0.4]; });
-      const shp = (pts) => { const s = new THREE.Shape(); pts.forEach(([u, v], i) => i ? s.lineTo(u, -v) : s.moveTo(u, -v)); return s; };
-      const rim = shp(out); rim.holes.push(new THREE.Path(P.map(([u, v]) => new THREE.Vector2(u, -v))));
-      add(conc, kUV(new THREE.ExtrudeGeometry(rim, { depth: 0.5 + 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, Y - 0.2, 0), 2));
-      const top = new THREE.ShapeGeometry(shp(P)).rotateX(-Math.PI / 2).translate(0, Y + (kind === 3 ? 0.47 : 0.38), 0); kUV(top, kind === 3 ? 1.6 : 2); add(kind === 3 ? wood : soil, top);
-      if (kind === 3) continue;
-      // shrubs and ornamental grasses scattered inside the outline
-      const inP = (u, v) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
-      let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of P) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-      const n = Math.round(Math.abs(area) / 2 / 0.7);
-      for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) { const u = u0 + rnd() * (u1 - u0), v = v0 + rnd() * (v1 - v0); if (!inP(u, v)) continue; k++;
-        if (rnd() < 0.3) { const h = 0.6 + rnd() * 0.5; add(grassM, new THREE.ConeGeometry(0.35 + rnd() * 0.2, h, 6, 1, true).translate(u, Y + 0.38 + h / 2, v)); }
-        else { const r = 0.3 + rnd() * 0.35; add(bushM[(rnd() * 4) | 0], new THREE.IcosahedronGeometry(r, 0).scale(1, 0.75, 1).rotateY(rnd() * 3).translate(u, Y + 0.38 + r * 0.55, v)); } }
-    }
+  const grp = new THREE.Group(), bins = new Map(), Y = VB_Y, T = VB_T, pi = Math.PI, { C, D, M: BAS_ } = vbGround(), rand = rng(9461); grp.name = 'Vienybės aikštė';
+  const mat = (color, roughness = .85, metalness = 0, p = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...p });
+  const add = (m, g) => { if (!bins.has(m)) bins.set(m, []); bins.get(m).push(g.index ? g.toNonIndexed() : g); };
+  const K = facadeKit(add), { wall, win, block, frameOf, put } = K;
+  const box = (m, x0, x1, y0, y1, z0, z1, s = 6) => add(m, kUV(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), s));
+  const rod = (m, a, b, r = .03, n = 8) => { const s = new THREE.Vector3(...a), e = new THREE.Vector3(...b), d = e.clone().sub(s), L = d.length(), q = s.lerp(e, .5); add(m, new THREE.CylinderGeometry(r, r, L, n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(q.x, q.y, q.z)); };
+  const shape = P => new THREE.Shape(P.map(([u, v]) => new THREE.Vector2(u, -v)));
+  const prism = (m, P, y0, y1, s = 6) => add(m, kUV(new THREE.ExtrudeGeometry(shape(P), { depth: y1 - y0, bevelEnabled: false }).rotateX(-pi / 2).translate(0, y0, 0), s));
+  const lay = (m, P, yf, s = 6) => { const g = new THREE.ShapeGeometry(shape(P)).rotateX(-pi / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, typeof yf === 'function' ? yf(p.getX(i), p.getZ(i)) : yf); g.computeVertexNormals(); add(m, kUV(g, s)); };
+  const strip = (m, A, B, s = 6) => { // surface between two rows of [u, y, v]; both sides are built, so its winding does not matter
+    const pos = [], uv = []; for (let i = 0; i + 1 < A.length; i++) { const [a, b, c, d] = [A[i], A[i + 1], B[i + 1], B[i]]; for (const p of [a, b, c, a, c, d, a, c, b, a, d, c]) pos.push(...p); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(m, kUV(g, s)); };
+  // ---- materials ----
+  const granite = setTex(paintSet(6, 6, 170, (g, F) => { const r = rng(4); lmRect(g, F, ['#8f9294', 96, 220], 0, 0, 6, 6);
+    for (let j = 0; j < 12; j++) for (let i = -1; i < 6; i++) { const x = i + (j % 2) * .5, t = 194 + 22 * ih((i + 6) % 6, j, 5), w = .993, c = `rgb(${t | 0},${t + 1 | 0},${t + 2 | 0})`; for (const o of [0, 6]) lmRect(g, F, [c, 144 + 6 * ih(i, j, 8), 165 + 30 * ih(i, j, 6)], x + o * (i < 0 ? 1 : 0) + .004, j * .5 + .004, w - .004, .492); }
+    for (let i = 0; i < 26000; i++) { const d = .004 + .012 * r(), k = r(); g.save(); g.globalAlpha = .5; lmRect(g, F, [k < .33 ? '#7f8385' : k < .75 ? '#e9eaea' : '#b4b2ad', 138 + 16 * r(), 150 + 70 * r()], r() * 6, r() * 6, d, d); g.restore(); }
+    for (let i = 0; i < 26; i++) { g.save(); g.globalAlpha = .05; g.fillStyle = F([r() < .5 ? '#6f7274' : '#ffffff', 146, 170]); g.beginPath(); g.ellipse(r() * 6, r() * 6, .3 + r(), .2 + r() * .5, r() * 3, 0, 7); g.fill(); g.restore(); } }, 1));
+  const cast = setTex(paintSet(6, 6, 130, (g, F) => { const r = rng(14); lmRect(g, F, ['#f3f1eb', 142, 200], 0, 0, 6, 6);
+    for (let i = 0; i < 60; i++) { g.save(); g.globalAlpha = .05 + .05 * r(); g.fillStyle = F([r() < .5 ? '#bdb9b0' : '#ffffff', 142, 215]); g.beginPath(); g.ellipse(r() * 6, r() * 6, .2 + r(), .1 + r() * .5, r() * 3, 0, 7); g.fill(); g.restore(); }
+    for (let i = 0; i < 14000; i++) { const d = .004 + .014 * r(); g.save(); g.globalAlpha = .5; lmRect(g, F, [r() < .4 ? '#c9c5bc' : '#f6f4ef', 132 + 20 * r(), 180 + 60 * r()], r() * 6, r() * 6, d, d); g.restore(); } }, 1.1));
+  const render = setTex(paintSet(6, 6, 90, (g, F) => { const r = rng(15); lmRect(g, F, ['#fbfaf6', 142, 190], 0, 0, 6, 6); for (let i = 0; i < 9000; i++) { const d = .008 + .02 * r(); g.save(); g.globalAlpha = .4; lmRect(g, F, [r() < .4 ? '#e8e5dd' : '#ffffff', 134 + 16 * r(), 180 + 50 * r()], r() * 6, r() * 6, d, d); g.restore(); } for (let i = 0; i < 24; i++) { g.save(); g.globalAlpha = .035; lmRect(g, F, ['#8b8579', 142, 210], r() * 6, r() * 6, .02 + .05 * r(), .4 + r()); g.restore(); } }, .7));
+  const planks = setTex(paintSet(2, 2, 240, (g, F) => { const r = rng(24); lmRect(g, F, ['#2b2019', 40, 240], 0, 0, 2, 2); for (let j = 0; j < 14; j++) { const y = j / 7, t = r(); lmRect(g, F, [`rgb(${148 + 34 * t | 0},${103 + 26 * t | 0},${78 + 20 * t | 0})`, 150, 160], 0, y + .005, 2, .132); for (let i = 0; i < 90; i++) { g.save(); g.globalAlpha = .2; lmRect(g, F, [r() < .5 ? '#5a3b2a' : '#c69a7c', 140 + 20 * r(), 150 + 50 * r()], r() * 2, y + .008 + r() * .12, .1 + .5 * r(), .003); g.restore(); } } }, 1.5));
+  const earth = setTex(paintSet(2, 2, 128, (g, F) => { const r = rng(34); lmRect(g, F, ['#3a2c20', 100, 245], 0, 0, 2, 2); for (let i = 0; i < 5000; i++) { const d = .01 + .035 * r(); lmRect(g, F, [r() < .5 ? '#2a1f16' : r() < .7 ? '#55402d' : '#6e5539', 60 + 160 * r(), 235], r() * 2, r() * 2, d * 2, d * .7); } }, 2.2));
+  const tx = (S, c = 0xffffff, p = {}) => mat(c, 1, 0, { map: S.map, normalMap: S.normal, roughnessMap: S.rough, ...p }), over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+  const paving = tx(granite, 0xf4f6f8, over), stone = tx(granite, 0xfafafa), conc = tx(cast), wood = tx(planks), soil = tx(earth), dark = mat(0x3c4247, .7, .05, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), edge = mat(0x9b9d9e, .8), tact = mat(0x5f6365, .85);
+  const steel = mat(0xb4b7b8, .3, .85), pole = mat(0x9fa3a5, .45, .6), black = mat(0x1a1c1e, .6, .2), glow = mat(0xfff4e0, .3, 0, { emissive: 0xffe2b0, emissiveIntensity: .05 + 2.5 * night });
+  const white = tx(render, 0xffffff, { emissive: 0x2b2722, emissiveIntensity: .04 + 1.5 * night }), whiteD = mat(0xd9dada, .7), frame = mat(0x2f3438, .45, .5);
+  const room = (c, e, o) => glassInterior(mat(c, .06, .82, { emissive: e, emissiveIntensity: .04 + 1.5 * night }), o);
+  const pane = room(0x4f6e88, 0x6a4a28, { w: 3.2, d: 5.5, tint: .8 }), blue = room(0x6f9fc4, 0x4a4030, { w: 4.5, d: 7, tint: .72 }), org = room(0x587480, 0x5e4830, { w: 3.6, d: 6, tint: .8 }), shop = room(0x3a4850, 0x8a6030, { w: 6.3, d: 9, tint: .25 }), topG = room(0x7795a6, 0x5a4a34, { w: 3, d: 8, tint: .7 }), rail = clearGlass(0xe2eef0, .1, .7);
+  facadeMats.push(white, pane, blue, org, shop, topG); (window.__glow = window.__glow || []).push(glow);
+  // ===== the lower square, the upper terrace and the steps between them =====
+  lay(paving, [[62, 9.5], [115, 9.5], [115, -20], [140, -20], [150, -55], [158, -75], [164, -75], [164, -43.1], [169, -43.1], [169, 55], [166, 55], [166, vbFront(166)], [62, vbFront(62)]], Y + .045);
+  const off = (c, d) => [c.p[0] + c.n[0] * d, c.p[1] + c.n[1] * d], clip = (P, a, s, e) => { const R = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], A = (p[a] - e) * s, B = (q[a] - e) * s; if (A <= 0) R.push(p); if (A * B < 0) { const t = A / (A - B); R.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return R; };
+  const cut = P => clip(clip(P, 0, 1, VS.u), 0, -1, VL.u1), split = C.findIndex(c => c.p[1] > -40 && c.p[0] < 157);
+  for (let k = 0; k < 8; k++) for (const [m, i0, i1] of [[stone, 0, split], [conc, split, C.length - 1]]) { const Q = C.slice(i0, i1 + 1), y = Y + (k + 1) / 6 + .05; prism(m, cut([...Q.map(c => off(c, k * c.t)), ...Q.slice().reverse().map(c => off(c, (k + 1) * c.t))]), Y - .4, y); lay(edge, cut([...Q.map(c => off(c, k * c.t + .03)), ...Q.slice().reverse().map(c => off(c, k * c.t + .075))]), y + .006); }
+  { const L = C.map(c => off(c, 8 * c.t)).filter(p => p[0] < VS.u && p[0] > VL.u1), a = L[0], b = L[L.length - 1];
+    prism(stone, [[VS.u, a[1]], ...L, [VL.u1, b[1]], [VL.u1, VL.v0], [VL.u0, VL.v0], [VL.u0, 9.5], [62.4, 9.5], [62.4, -46], [68, -46], [68, -42.6], [138, -42.6], [138, -91.7], [164, -91.7], [164, VS.v], [VS.u, VS.v]], Y - .4, T + .05); }
+  // (the forecourt by the garage entrance belongs to blc.js)
+  for (let i = 0; i < 8; i++) { const y = T - (i + 1) / 6 + .05, z = VL.v0 + i * VL.t; box(stone, VL.u0, VL.u1, Y - .4, y, z, z + VL.t); box(edge, VL.u0, VL.u1, y, y + .006, z + VL.t - .06, z + VL.t - .02); const w = VS.v + i * VS.t; box(stone, VS.u, 164, Y - .4, y, w, w + VS.t); box(edge, VS.u, 164, y, y + .006, w + VS.t - .06, w + VS.t - .02); }
+  box(tact, VS.u + .3, 163.7, T + .05, T + .058, VS.v - 1, VS.v - .4); box(tact, VS.u + .3, 163.7, Y + .05, Y + .058, VS.v + 3.7, VS.v + 4.3); box(tact, VL.u0 + .4, VL.u1 - .4, T + .05, T + .058, VL.v0 - 1.1, VL.v0 - .5);
+  box(conc, VL.u0 - .5, VL.u0, Y - .4, T + .35, 1, 9.8); box(conc, 62.4, VL.u0, Y - .4, T + .32, 9.3, 9.8); box(conc, VL.u1 - .02, VL.u1 + .5, Y - .4, T + .42, -19.5, 2.4);
+  for (let i = 0; i < 7; i++) { const z = 2.4 + i * 1.05; box(conc, VL.u1 - .02, VL.u1 + .5, Y - .4, T + .42 - (i + 1) * .19, z, z + 1.05); } // stepped cheek of the wide flight
+  for (let k = 0; k < 8; k++) { const h = Y + (k + 1) / 6 + .5, z = -43 - Math.sqrt((14 + 1.4 * (k + .5)) ** 2 - 106); box(stone, VS.u - .22, VS.u + .1, Y - .4, h, z - .82, z + .82); }
+  // ===== handrails: square stainless tube =====
+  const bar = (P, h = .92) => { for (let i = 0; i + 1 < P.length; i++) rod(steel, [P[i][0], P[i][1] + h, P[i][2]], [P[i + 1][0], P[i + 1][1] + h, P[i + 1][2]], .032, 6); for (const p of P) rod(steel, p, [p[0], p[1] + h, p[2]], .036, 6); };
+  for (const u of [159.4, 161.6, 163.4]) bar([[u, T, -75], [u, T, -74.1], [u, Y, -70.6], [u, Y, -69.8]]);
+  for (const u of [94, 102, 110]) bar([[u, T + .05, 1.2], [u, T + .05, 2], [u, Y + .05, 9.7], [u, Y + .05, 10.6]]);
+  for (const a of [.18, .5, .8]) for (const [r0, r1] of [[14.6, 18.1], [20.2, 24.8]]) { const f = r => { const x = 169 - r * Math.cos(a), z = -43 - r * Math.sin(a); return [x, vBase(x, z) + .05, z]; }; bar([f(r0), f((r0 + r1) / 2), f(r1)]); }
+  for (const v of [-38, -22, -4]) bar([[59.4, -.95, v], [62.6, T + .05, v], [63.4, T + .05, v]]); for (const v of [20, 36, 52]) bar([[59.4, -.95, v], [66.2, Y + .05, v], [67.2, Y + .05, v]]); bar([[61.8, -1.95, 68], [66.2, Y + .05, 68], [67.2, Y + .05, 68]]);
+  // ===== curved timber benches on the amphitheatre =====
+  for (const [k, a0, a1] of [[1, .02, .2], [1, .3, .46], [1, .56, .72], [3, .0, .13], [3, .2, .34], [3, .42, .56], [3, .64, .76], [5, .06, .18], [5, .27, .38], [5, .5, .6]]) { const r = 14 + 1.4 * k + .75, y = Y + (k + 1) / 6 + .05, sec = (r0, r1, b0, b1, n) => { const P = [], f = (R, b) => [169 - R * Math.cos(b), -43 - R * Math.sin(b)]; for (let i = 0; i <= n; i++) P.push(f(r1, b0 + (b1 - b0) * i / n)); for (let i = n; i >= 0; i--) P.push(f(r0, b0 + (b1 - b0) * i / n)); return P; };
+    for (let j = 0; j < 5; j++) prism(wood, sec(r - .24 + j * .1, r - .155 + j * .1, a0, a1, 12), y + .4, y + .45, 2); for (const b of [a0 + .012, (a0 + a1) / 2, a1 - .012]) prism(steel, sec(r - .2, r + .2, b - .002, b + .002, 1), y, y + .4); }
+  // ===== the dunes: white concrete rising softly out of the paving, beds with a lip, timber decks =====
+  const plants = [];
+  for (const d of D) { const n = d.o.length, ring = q => d.o.map((p, i) => { const e = d.p[i], u = p[0] + (e[0] - p[0]) * q, v = p[1] + (e[1] - p[1]) * q; return [u, d.base(u) + .05 + d.h * q * q * (3 - 2 * q), v]; }), R = [0, .2, .4, .6, .8, 1].map(ring), idx = [], pos = [];
+    for (const r of [ring(0).map(p => [p[0], Math.min(p[1], Y + .02) - .4, p[2]]), ...R]) for (const p of r) pos.push(...p); const flip = vArea(d.o) > 0;
+    for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c = b + n, e = a + n; idx.push(...(flip ? [a, e, b, b, e, c] : [a, b, e, b, c, e])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(conc, kUV(g, 6));
+    const top = u => d.base(u) + .05 + d.h; lay(conc, d.p, top);
+    d.beds.forEach(b => { const o = vInset(b, -.16), y = (a, h) => a.map(p => [p[0], top(p[0]) + h, p[1]]), c = a => [...a, a[0]]; strip(conc, c(y(o, -.02)), c(y(o, .13))); strip(conc, c(y(o, .13)), c(y(b, .13))); strip(conc, c(y(b, .13)), c(y(b, .02))); lay(soil, b, u => top(u) + .06, 2); plants.push([b, u => top(u) + .06]); });
+    d.decks.forEach(b => { const y = h => [...b, b[0]].map(p => [p[0], top(p[0]) + h, p[1]]); lay(wood, b, u => top(u) + .15, 2); strip(wood, y(-.02), y(.15), 2); }); }
+  // ===== the winding basin with its weirs =====
+  const wave = (() => { const N = 128, c = cv(N), g = c.getContext('2d'), im = g.createImageData(N, N), r = rng(77), S = Array.from({ length: 26 }, () => [Math.round((r() - .5) * 14), Math.round((r() - .5) * 14), r() * 7]); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0, b = 0; for (const [i, j, f] of S) { const q = Math.cos(2 * pi * (i * x + j * y) / N + f) / (1 + Math.hypot(i, j)); a += q * i; b += q * j; } const o = (y * N + x) * 4; im.data[o] = 128 + a * 9; im.data[o + 1] = 128 + b * 9; im.data[o + 2] = 250; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); const q = tex(c, false); q.repeat.set(.6, .6); return q; })();
+  const water = mat(0x2d8595, .05, .1, { transparent: true, opacity: .66, normalMap: wave, normalScale: new THREE.Vector2(.55, .55), depthWrite: false, side: THREE.DoubleSide }), foam = mat(0xe9f4f6, .35, 0, { transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide }), tile = mat(0x9fc6c8, .6);
+  { const at = (m, s, h) => [m.p[0] + m.n[0] * s, Y + h, m.p[1] + m.n[1] * s], L = BAS_.length;
+    for (let i = 0; i + 1 < L; i++) { const a = BAS_[i], b = BAS_[i + 1], y = a.y; strip(tile, [at(a, -a.w, y - .3), at(b, -b.w, y - .3)], [at(a, a.w, y - .3), at(b, b.w, y - .3)]);
+      const pos = [...at(a, -a.w, y), ...at(b, -b.w, y), ...at(b, b.w, y), ...at(a, -a.w, y), ...at(b, b.w, y), ...at(a, a.w, y)], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); add(water, kUV(g, 1.4));
+      if (b.y < a.y) { strip(foam, [at(b, -b.w, a.y + .01), at(b, b.w, a.y + .01)], [at(b, -b.w, b.y), at(b, b.w, b.y)]); strip(conc, [at(b, -b.w, a.y - .02), at(b, b.w, a.y - .02)], [at(b, -b.w, b.y - .3), at(b, b.w, b.y - .3)]); } }
+    for (const s of [-1, 1]) { const row = (e, h) => BAS_.map(m => at(m, s * (m.w + e), h < 0 ? h : m.y + h)); strip(conc, row(0, -.1), row(0, .12)); strip(conc, row(0, .12), row(.34, .12)); strip(conc, row(.34, .12), row(.5, -.05)); }
+    for (const m of [BAS_[0], BAS_[L - 1]]) strip(conc, [at(m, -m.w - .3, -.05), at(m, m.w + .3, -.05)], [at(m, -m.w - .3, m.y + .12), at(m, m.w + .3, m.y + .12)]);
+    const dk = vSmooth(VP(561,222,580,220,600,228,605,240,597,257,588,262,570,245), 40); prism(wood, dk, Y, Y + .28, 2); }
+  { const el = vSmooth(VP(560,136,600,160,637,203,653,250,650,312,622,357,588,369,552,361,520,340), 80, false).filter(p => vCurve(...p)[0] < .5 || p[1] > -4), row = (d, h) => { const P = el.map((p, i) => { const a = el[Math.max(0, i - 1)], b = el[Math.min(el.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / l * d, Y + h, p[1] - (b[0] - a[0]) / l * d]; }); return P; };
+    strip(conc, row(.75, .04), row(.4, .3)); strip(conc, row(.4, .3), row(.25, .38)); strip(conc, row(.25, .38), row(-.2, .38)); strip(conc, row(-.2, .38), row(-.24, .04)); }
+  // ===== dark lines inlaid in the granite =====
+  const inlay = (P, w = .17) => { const Q = vSmooth(P, 110, false); for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], c = Q[Math.min(Q.length - 1, i + 2)], z = Q[Math.max(0, i - 1)], n = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l * w, (q[0] - p[0]) / l * w]; }, [n1, n2] = [n(z, b), n(a, c)]; if (Math.abs(vBase(...a) - Y) > .01 || Math.abs(vBase(...b) - Y) > .01) continue; lay(dark, [[a[0] - n1[0], a[1] - n1[1]], [b[0] - n2[0], b[1] - n2[1]], [b[0] + n2[0], b[1] + n2[1]], [a[0] + n1[0], a[1] + n1[1]]], Y + .052, 2); } };
+  inlay(VP(318,150,345,130,400,115,470,110,530,120,600,158,655,222,700,300,720,370,715,440,695,520,680,585)); inlay(VP(320,95,400,92,480,90,540,98,600,130,650,170,700,210,740,235,765,225,770,180,765,130,762,95)); inlay(VP(804,95,805,150,825,210,870,270,920,310,985,325)); inlay(VP(730,585,750,530,800,460,860,405,930,370,985,355));
+  // ===== the terrace of block B: timber floor, parasols, tables and chairs, flower pots =====
+  { const P = vSmooth([[165.6, -44], [165.6, 16.5], [162.5, 17.5], [159.2, 14], [159, 8], [161.6, 2], [162.4, -10], [162.4, -38], [163.6, -43.5]], 90); lay(wood, P.map(([u, v]) => [Math.min(u, 168.8), v]), Y + .075, 2);
+    const chair = (x, z, a, m) => { const c = Math.cos(a), s = Math.sin(a), at = (g) => add(m, g.applyMatrix4(new THREE.Matrix4().makeRotationY(a).setPosition(x, Y + .08, z))); at(new THREE.BoxGeometry(.42, .035, .42).translate(0, .45, 0)); at(new THREE.BoxGeometry(.42, .38, .035).translate(0, .68, -.2)); for (const [i, j] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) at(new THREE.BoxGeometry(.03, .45, .03).translate(i, .225, j)); };
+    const wh = mat(0xeeeeea, .5), red = mat(0xb3202a, .8, 0, { side: THREE.DoubleSide }), wt = mat(0xf0ece4, .8, 0, { side: THREE.DoubleSide }), bk = mat(0x202224, .8, 0, { side: THREE.DoubleSide }), pot = mat(0x55585a, .8);
+    for (let i = 0; i < 13; i++) { const v = -38 + i * 4.2, u = i > 9 ? 161.8 : 163.7, striped = i % 5 < 2, y = Y + .08; rod(steel, [u, y, v], [u, y + 2.75, v], .03); add(pot, new THREE.CylinderGeometry(.3, .34, .12, 16).translate(u, y + .06, v));
+      for (let k = 0; k < 8; k++) { const a0 = k * pi / 4, a1 = a0 + pi / 4, m = striped ? (k % 2 ? red : wt) : bk, q = (a, r, h) => [u + r * Math.cos(a), y + h, v + r * Math.sin(a)]; for (const [A, B, E] of [[q(a0, 0, 2.9), q(a1, 1.6, 2.35), q(a0, 1.6, 2.35)], [q(a0, 1.6, 2.35), q(a1, 1.6, 2.35), q(a1, 1.6, 2.15)], [q(a0, 1.6, 2.35), q(a1, 1.6, 2.15), q(a0, 1.6, 2.15)]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...E], 3)); g.computeVertexNormals(); add(m, kUV(g, 2)); } }
+      for (const dv of [-1, 1]) { const z = v + dv * .95; add(i % 2 ? wh : black, new THREE.CylinderGeometry(.36, .36, .03, 24).translate(u, y + .73, z)); rod(black, [u, y, z], [u, y + .72, z], .025); add(black, new THREE.CylinderGeometry(.2, .22, .03, 16).translate(u, y + .015, z)); for (const a of [.2, 2.3, 4.2]) chair(u + .68 * Math.sin(a), z + .68 * Math.cos(a), a + pi, i % 3 ? black : wh); }
+      if (i % 2) { add(pot, new THREE.CylinderGeometry(.3, .22, .5, 14).translate(162.6 - (i > 9 ? 3 : 0), y + .25, v + 2.1)); plants.push([null, [162.6 - (i > 9 ? 3 : 0), y + .48, v + 2.1]]); } } }
+  // ===== buildings =====
+  const holesOf = (n, w0, bw, rows, w, h, y0, fh) => { const H = []; for (let f = 0; f < rows; f++) for (let i = 0; i < n; i++) H.push({ u: w0 + (i + .5) * bw, y: y0 + f * fh, w, h }); return H; };
+  const gridWall = (a, b, y0, y1, H, m = white, depth = .5) => { const F = wall(m, a, b, y0, y1, H, { depth }); H.forEach(h => win(F, h, { frame, glass: pane, depth, f: .05, bars: [['v', .62]] })); return F; };
+  // --- B: colonnade, five storeys of deep windows between pilasters, a set-back glass floor under a thin roof that sweeps down to B1
+  { const [x0, x1, z0, z1] = [165.7, 182.2, -43.1, 23.3], g0 = Y + 4.7, fh = 3.4, gT = g0 + 5 * fh + .5, top = gT + 3.3, n = 20, bw = (z1 - z0 - 3) / n;
+    const F = gridWall([x0, z0], [x0, z1], g0 - .75, gT, holesOf(n, 0, bw, 5, 2.28, 2.3, g0 + .5, fh)); for (let i = 0; i <= n; i++) block(white, F, i * bw + (i ? 0 : .17), g0 - .75, .34, gT - g0 + .75, .26);
+    gridWall([x1, z1], [x1, z0], Y - 1, gT, holesOf(n, 3, bw, 5, 2.28, 2.3, g0 + .5, fh)); wall(white, [x0, z1], [x1, z1], g0 - .75, gT, [], { depth: 0 });
+    box(white, x0, x1, g0 - .75, g0 - .7, z0, z1); box(whiteD, x0 + .02, x1 - .02, gT - .1, gT + .02, z0 + .02, z1 - .02);
+    const S = frameOf([x0 + 3.1, z0], [x0 + 3.1, z1]); wall(shop, [x0 + 3.1, z0], [x0 + 3.1, z1], Y - .1, g0 - .75, [], { depth: 0 }); wall(shop, [x0 + 3.1, z1 - .02], [x1, z1 - .02], Y - .1, g0 - .75, [], { depth: 0 });
+    for (let i = 0; i <= 44; i++) block(frame, S[0], S[1] * i / 44, Y, .06, g0 - .75 - Y, .08); for (const y of [Y, Y + 2.75, g0 - .87]) block(frame, S[0], S[1] / 2, y, S[1], .12, .09);
+    for (let i = 0; i <= n; i += 2) add(white, kUV(new THREE.CylinderGeometry(.3, .3, g0 - .75 - Y, 20).translate(x0 + .4, (Y + g0 - .75) / 2, z0 + .4 + i * bw), 6));
+    for (let i = 1; i < 20; i++) add(glow, new THREE.CylinderGeometry(.1, .1, .02, 14).translate(x0 + 1.7, g0 - .76, z0 + i * bw));
+    const [i0, i1, k0, k1] = [x0 + 1.9, x1 - 1.6, z0 + 1, z1 - 1.2]; for (const [a, b] of [[[i0, k0], [i0, k1]], [[i0, k1], [i1, k1]], [[i1, k1], [i1, k0]]]) { const [Q, L] = frameOf(a, b); wall(topG, a, b, gT, top, [], { depth: 0 }); for (let s = 0; s <= L; s += 1.6) block(frame, Q, s, gT, .06, top - gT, .07); block(frame, Q, L / 2, gT + 2.3, L, .05, .06); }
+    box(white, x0 - .5, x1 + .5, top, top + .32, z0 + 2, z1 + 3.2); box(frame, x0 - .3, x1 + .3, top - .03, top, z0 + 2, z1 + 3);
+    for (const [a, b] of [[[x0 + .12, z0], [x0 + .12, z1 - .1]], [[x0 + .1, z1 - .12], [x1, z1 - .12]]]) { const [Q, L] = frameOf(a, b); put(rail, new THREE.PlaneGeometry(L, 1.05).translate(L / 2, gT + .55, 0), Q); block(steel, Q, L / 2, gT + 1.08, L, .04, .05, -.02); }
+    { const s = new THREE.Shape(), P = [[z0 + 2.1, top + .32], [z0 - 1, top + .28], [z0 - 4, top - .5], [z0 - 6.4, top - 2], [z0 - 8.6, gT + .3], [z0 - 9.8, gT + .1]]; const up = new THREE.SplineCurve(P.map(p => new THREE.Vector2(...p))).getPoints(24), dn = up.map(p => new THREE.Vector2(p.x + .12, p.y - .34)).reverse(); s.setFromPoints([...up, ...dn]); add(white, kUV(new THREE.ExtrudeGeometry(s, { depth: 15.6, bevelEnabled: false }).rotateY(-pi / 2).translate(181.8, 0, 0), 6)); }
   }
-  // ===== the dry fountain: jets from bronze grates, wet slabs around =====
-  { const g = new THREE.PlaneGeometry(20, 19).rotateX(-Math.PI / 2).translate(85, Y + 0.045, 51.5); add(wet, g);
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) { const u = 76 + i * 3 + (j % 2) * 1.5, v = 43.5 + j * 3.2; box(darkM, u - 0.25, u + 0.25, Y + 0.04, Y + 0.055, v - 0.25, v + 0.25);
-      const h = 1.2 + 2.6 * ih(i, j, 4); grp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, h, 6, 1, true).translate(u, Y + h / 2, v), spray)); } }
-  // ===== handrails on the flights and wooden bench slats on the Putvinskio steps =====
-  { const rail = (pts) => { for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      add(steel, new THREE.CylinderGeometry(0.03, 0.03, L, 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)); }
-      for (const p of pts) add(steel, new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6).translate(p[0], p[1] - 0.475, p[2])); };
-    for (const v of [-22, 4, 30, 52]) rail([[59.4, -1 + 0.95, v], [66.2, Y + 0.95, v], [67.2, Y + 0.95, v]]);
-    rail([[61.8, -2 + 0.95, 68], [66.2, Y + 0.95, 68], [67.2, Y + 0.95, 68]]);
-    // ===== the steps down from V. Putvinskio g. between the BLC cube and B1 =====
-    // a narrow straight flight with handrails along B1 (KFL, east), and to the west three steps to a landing from which
-    // the curved amphitheatre steps with timber benches fan down to the square, a sloped bed of grasses against the cube
-    { const stepM = M({ map: T3.paving, color: 0xf0eee8, roughness: 0.7 }), edgeM = M({ color: 0x86837c, roughness: 0.7 }), tact = M({ color: 0x77797a, roughness: 0.9 });
-      const [PU, PV] = VF.P, th = (u, r) => Math.acos((u - PU) / r), at = (r, a) => [PU + r * Math.cos(a), PV + r * Math.sin(a)];
-      const ringA = (r0, r1, a0, a1, n = 20) => { const P = []; for (let k = 0; k <= n; k++) P.push(at(r1, a0 + (a1 - a0) * k / n)); for (let k = n; k >= 0; k--) P.push(at(r0, a0 + (a1 - a0) * k / n)); return P; };
-      const ring = (r0, r1, ua, ub, n = 24) => { const P = []; for (let k = 0; k <= n; k++) P.push(at(r1, th(ub, r1) + (th(ua, r1) - th(ub, r1)) * k / n)); for (let k = 0; k <= n; k++) P.push(at(r0, th(ua, r0) + (th(ub, r0) - th(ua, r0)) * k / n)); return P; };
-      const prism = (m, P, y0, y1, s = 6) => { const sh = new THREE.Shape(); P.forEach(([u, v], i) => i ? sh.lineTo(u, -v) : sh.moveTo(u, -v));
-        add(m, kUV(new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), s)); };
-      const box6 = (m, x0, x1, y0, y1, z0, z1) => add(m, kUV(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 6));
-      const { R0, t, n, y: FY, uW, uP, uE, top: VT } = VF, R6 = R0 + n * t, stTop = (i) => FY - (i + 1) / 6 + 0.05;
-      // the straight flights (light granite): three steps west, nine along B1, and the Putvinskio pavement above them
-      for (const f of KFL.filter(f => f.vb)) { const L = f.n * KST.t;
-        box6(stepM, f.a0, f.a1, f.y - 1.7, f.y + 0.05, f.s - f.up, f.s); box6(tact, f.a0 + 0.3, f.a1 - 0.3, f.y + 0.05, f.y + 0.062, f.s - 0.9, f.s - 0.3);
-        for (let i = 0; i < f.n; i++) { const tp = f.y - KST.h * (i + 1) + 0.05, z = f.s + i * KST.t; box6(stepM, f.a0, f.a1, f.y - f.n * KST.h - 0.7, tp, z, z + KST.t); box6(edgeM, f.a0, f.a1, tp, tp + 0.008, z, z + 0.05); } }
-      // the landing
-      { const P = [[uW, VT], [uE, VT]]; for (let k = 0; k <= 24; k++) P.push(at(R0, th(uE, R0) + (th(uW, R0) - th(uE, R0)) * k / 24)); prism(stepM, P, Y - 0.7, FY + 0.05);
-        prism(edgeM, ring(R0 - 0.06, R0, uP, uE), FY + 0.05, FY + 0.058); }
-      // the curved steps, every other one with two curved timber benches
-      for (let i = 0; i < n; i++) { const r0 = R0 + i * t, r1 = r0 + t, tp = stTop(i);
-        prism(stepM, ring(r0, r1, uP, uE), Y - 0.7, tp); if (i < n - 1) prism(edgeM, ring(r1 - 0.09, r1, uP, uE), tp, tp + 0.008);
-        if (i % 2 || i === n - 1) continue;
-        const rm = r0 + 0.38, a0 = th(uE - 0.6, rm), a1 = th(uP + 0.6, rm);
-        for (const [f0, f1] of [[0.04, 0.46], [0.54, 0.96]]) { const b0 = a0 + (a1 - a0) * f0, b1 = a0 + (a1 - a0) * f1;
-          for (let j = 0; j < 4; j++) prism(wood, ringA(rm - 0.22 + j * 0.115, rm - 0.13 + j * 0.115, b0, b1, 16), tp + 0.39, tp + 0.44, 1.5);
-          for (const b of [b0 + 0.004, (b0 + b1) / 2, b1 - 0.004]) prism(steel, ringA(rm - 0.18, rm + 0.18, b - 0.0025, b + 0.0025, 1), tp, tp + 0.39); } }
-      // the sloped bed against the cube: grasses and shrubs falling from the landing to the square, held by a stepped curb
-      { const sl = (r) => FY + 0.2 - (r - R0) / (R6 - R0), NU = 6, NR = 12, pos = [], uvs = [], idx = [];
-        for (let a = 0; a <= NR; a++) for (let b = 0; b <= NU; b++) { const r = R0 + (R6 - R0) * a / NR, u = uW + 0.05 + (uP - 0.3 - uW) * b / NU, v = PV + Math.sqrt(r * r - (u - PU) ** 2); pos.push(u, sl(r), v); uvs.push(u / 2, v / 2); }
-        for (let a = 0; a < NR; a++) for (let b = 0; b < NU; b++) { const p = a * (NU + 1) + b, q = p + NU + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
-        if (g.attributes.normal.getY(0) < 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) { const s = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = s; } g.computeVertexNormals(); }
-        add(soil, g);
-        for (let i = 0; i < n; i++) { const r0 = R0 + i * t, r1 = r0 + t; prism(conc, ring(r0, r1, uW, uP - 0.3), Y - 0.7, stTop(i)); // the mass under the bed
-          const v0 = PV + Math.sqrt(r0 * r0 - (uP - PU) ** 2), v1 = PV + Math.sqrt(r1 * r1 - (uP - PU) ** 2); box6(stepM, uP - 0.3, uP, Y - 0.7, sl(r0) + 0.12, v0, v1); }
-        prism(stepM, ring(R6 - 0.3, R6, uW, uP), Y - 0.7, sl(R6) + 0.15); prism(stepM, ring(R0 - 0.3, R0, uW, uP - 0.3), FY, FY + 0.32);
-        const rnd = rng(5521);
-        for (let k = 0; k < 70; k++) { const r = R0 + 0.3 + rnd() * (R6 - R0 - 0.6), u = uW + 0.3 + rnd() * (uP - 0.6 - uW); const v = PV + Math.sqrt(r * r - (u - PU) ** 2), y = sl(r);
-          if (rnd() < 0.55) { const h = 0.7 + rnd() * 0.6; add(grassM, new THREE.ConeGeometry(0.3 + rnd() * 0.2, h, 6, 1, true).translate(u, y + h / 2, v)); }
-          else { const rr = 0.3 + rnd() * 0.3; add(bushM[(rnd() * 4) | 0], new THREE.IcosahedronGeometry(rr, 0).scale(1, 0.75, 1).rotateY(rnd() * 3).translate(u, y + rr * 0.5, v)); } } }
-      // the stepped wall between the fan and the flight along B1, a handrail on it
-      { const segs = [[VF.s, VT, -2 + 0.4], [VT, PV + Math.sqrt(R0 * R0 - (uE - PU) ** 2), FY + 0.5]];
-        for (let i = 0; i < n; i++) { const r0 = R0 + i * t; segs.push([PV + Math.sqrt(r0 * r0 - (uE - PU) ** 2), PV + Math.sqrt((r0 + t) ** 2 - (uE - PU) ** 2), stTop(i) + 0.45]); }
-        for (const [v0, v1, yt] of segs) box6(stepM, uE - 0.2, uE + 0.35, Y - 0.7, yt, v0, v1);
-        rail(segs.map(([v0, v1, yt]) => [uE + 0.08, yt + 0.9, (v0 + v1) / 2])); }
-      rail([[161, -2 + 0.95, -88.6], [161, -3.5 + 0.95 + 0.2, -84.6], [161, Y + 0.95, -83.4]]); rail([[163.5, -2 + 0.95, -88.6], [163.5, -3.5 + 0.95 + 0.2, -84.6], [163.5, Y + 0.95, -83.4]]);
-      for (const u of [145, 151]) rail([[u, -2 + 0.95, -88.6], [u, FY + 0.95 + 0.05, -86.6], [u, FY + 0.95, -85.6]]);
-    }
-  }
-  // ===== lamp posts and benches on the square =====
-  { for (const [u, v] of [[78, -40], [104, -40], [128, -40], [74, 18], [100, 14], [122, 24], [150, 10], [96, 66], [124, 70], [152, 72], [150, -60]]) {
-      box(steel, u - 0.08, u + 0.08, Y, Y + 7.5, v - 0.08, v + 0.08); box(steel, u - 0.12, u + 0.9, Y + 7.4, Y + 7.6, v - 0.2, v + 0.2); }
-    for (const [u, v, r] of [[88, -18, 0.4], [110, -12, -0.3], [120, 16, 0.2], [140, 36, 0.6], [104, 38, -0.5], [150, 0, 1.2]]) {
-      const g = new THREE.BoxGeometry(2.2, 0.08, 0.6).rotateY(r).translate(u, Y + 0.45, v); add(wood, kUV(g, 1)); add(steel, new THREE.BoxGeometry(0.1, 0.42, 0.5).rotateY(r).translate(u + Math.cos(r) * 0.8, Y + 0.21, v - Math.sin(r) * 0.8)); add(steel, new THREE.BoxGeometry(0.1, 0.42, 0.5).rotateY(r).translate(u - Math.cos(r) * 0.8, Y + 0.21, v + Math.sin(r) * 0.8)); } }
-  // ===== facades =====
-  // a vertical face on a fixed coordinate, facing N/S/E/W, textured with a tile of tw x th metres (offset ou)
-  const face = (m, dir, fixed, a0, a1, y0, y1, tw, th, ou = 0) => { const w = a1 - a0, h = y1 - y0, g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, ou + uv.getX(i) * w / tw, uv.getY(i) * h / th);
-    if (dir === 'S') g.translate((a0 + a1) / 2, (y0 + y1) / 2, fixed); else if (dir === 'N') g.rotateY(Math.PI).translate((a0 + a1) / 2, (y0 + y1) / 2, fixed);
-    else if (dir === 'E') g.rotateY(Math.PI / 2).translate(fixed, (y0 + y1) / 2, (a0 + a1) / 2); else g.rotateY(-Math.PI / 2).translate(fixed, (y0 + y1) / 2, (a0 + a1) / 2);
-    add(m, g); };
-  // --- BLC: a glass cube, the ground floor recessed behind the curtain wall, a flat roof with the skylight grid and the logo
-  { const [x0, x1, z0, z1] = VB_CUBE, g0 = Y + 4.6, top = Y + 25.2, r = 1.2;
-    face(curtain, 'S', z1, x0, x1, g0, top, 6, 3.6); face(curtain, 'N', z0, x0, x1, g0, top, 6, 3.6); face(curtain, 'E', x1, z0, z1, g0, top, 6, 3.6); face(curtain, 'W', x0, z0, z1, g0, top, 6, 3.6);
-    box(steel, x0, x1, g0 - 0.35, g0, z0, z1); // soffit edge
-    box(white, x0, x1 - r, Y - 2, g0, z0 + r, z1 - r); // core behind the shop fronts (flush on the lane side)
-    face(store, 'S', z1 - r + 0.06, x0, x1 - r, Y, g0 - 0.35, 6, g0 - 0.35 - Y); face(store, 'E', x1 - r + 0.06, z0 + r, z1 - r, Y, g0 - 0.35, 6, g0 - 0.35 - Y); 
-    for (let u = x0 + 6; u < x1; u += 6) { box(steel, u - 0.2, u + 0.2, Y, g0, z1 - 0.4, z1); } for (let v = z0 + 6; v < z1; v += 6) box(steel, x1 - 0.4, x1, Y, g0, v - 0.2, v + 0.2);
-    box(roof, x0 + 0.05, x1 - 0.05, top - 0.6, top - 0.05, z0 + 0.05, z1 - 0.05); box(steel, x0, x1, top - 0.05, top + 0.9, z0, z0 + 0.3); box(steel, x0, x1, top - 0.05, top + 0.9, z1 - 0.3, z1); box(steel, x0, x0 + 0.3, top - 0.05, top + 0.9, z0, z1); box(steel, x1 - 0.3, x1, top - 0.05, top + 0.9, z0, z1);
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) box(topGlass, 100 + i * 2.2, 101.6 + i * 2.2, top - 0.05, top + 0.45, -72 + j * 2.2, -70.4 + j * 2.2);
-    box(roof, 76, 84, top, top + 2.2, -70, -62); box(roof, 116, 126, top, top + 1.6, -56, -50);
-    // the logo on its frame at the south-west of the roof, read from the square
-    const L = new THREE.PlaneGeometry(10, 5).translate(84, top + 3.2, z1 - 3); add(logo, L); const L2 = new THREE.PlaneGeometry(10, 5).rotateY(Math.PI).translate(84, top + 3.2, z1 - 3.05); add(logo, L2);
-    box(steel, 79.2, 79.4, top, top + 1.2, z1 - 3.4, z1 - 2.6); box(steel, 88.6, 88.8, top, top + 1.2, z1 - 3.4, z1 - 2.6);
-  }
-  // --- B1: white with the organic windows, a strip-window end bay, flat roof
-  { const [x0, x1, z0, z1] = VB_B1, top = Y + 22;
-    face(organic, 'W', x0, z0, z1, Y, top, 40, 22); face(organic, 'N', z0, x0, x1, Y - 3, top, 40, 22, 0.15);
-    face(grid, 'E', x1, z0, z1, Y, top, 2.6, 3.6); face(white, 'S', z1, x0, x1, Y, top, 4, 4);
-    box(white, x0 + 0.2, x1 - 0.2, top - 0.5, top + 0.6, z0 + 0.2, z1 - 0.2); box(roof, x0 + 0.5, x1 - 0.5, top + 0.6, top + 0.65, z0 + 0.5, z1 - 0.5);
-    box(white, x0 - 0.3, x1 + 0.3, top + 0.6, top + 1.1, z0 - 0.3, z0 + 0.4); box(white, x0 - 0.3, x0 + 0.4, top + 0.6, top + 1.1, z0, z1);
-  }
-  // --- B: the long block, the ground floor colonnade on the square, five storeys of the window grid, the glass top floor under a thin roof
-  { const [x0, x1, z0, z1] = VB_B, g0 = Y + 4.8, gTop = g0 + 5 * 3.4, top = gTop + 3.5;
-    face(grid, 'W', x0, z0, z1, g0, gTop, 2.6, 3.4); face(grid, 'E', x1, z0, z1, g0, gTop, 2.6, 3.4); face(grid, 'S', z1, x0, x1, g0, gTop, 2.6, 3.4); face(grid, 'N', z0, x0, x1, g0, gTop, 2.6, 3.4);
-    box(white, x0 + 0.01, x1 - 0.01, g0 - 0.6, g0, z0, z1); // the band over the colonnade
-    box(white, x0 + 3.2, x1, Y, g0 - 0.6, z0, z1); face(store, 'W', x0 + 3.14, z0, z1, Y, g0 - 0.6, 6, g0 - 0.6 - Y); face(store, 'S', z1 + 0.06, x0 + 3.2, x1, Y, g0 - 0.6, 6, g0 - 0.6 - Y);
-    for (let v = z0 + 2.6; v < z1; v += 5.2) add(white, kUV(new THREE.CylinderGeometry(0.42, 0.42, g0 - 0.6 - Y, 16).translate(x0 + 0.8, (Y + g0 - 0.6) / 2, v), 2));
-    box(white, x0 + 1, x1 - 1, gTop, top, z0 + 1, z1 - 1); face(topGlass, 'W', x0 + 0.99, z0 + 1, z1 - 1, gTop, top, 3, 3.5); face(topGlass, 'E', x1 - 0.99, z0 + 1, z1 - 1, gTop, top, 3, 3.5); face(topGlass, 'S', z1 - 0.99, x0 + 1, x1 - 1, gTop, top, 3, 3.5); face(topGlass, 'N', z0 + 0.99, x0 + 1, x1 - 1, gTop, top, 3, 3.5);
-    for (let v = z0 + 1; v <= z1 - 1; v += 3) { box(steel, x0 + 0.92, x0 + 1.02, gTop, top, v - 0.04, v + 0.04); box(steel, x1 - 1.02, x1 - 0.92, gTop, top, v - 0.04, v + 0.04); }
-    box(white, x0 - 1.6, x1 + 1.2, top, top + 0.45, z0 - 0.5, z1 + 1.6); box(steel, x0 - 1.6, x1 + 1.2, top - 0.02, top + 0.02, z0 - 0.5, z1 + 1.6); // the overhanging roof slab
-    box(white, 171, 179, Y, gTop, 23, 28.2);
-  }
-  // --- A: the tower, a white window grid on a column storey, the blue glass slot at the corner, the bc mark at the top
-  { const [x0, x1, z0, z1] = VB_A, g0 = Y + 4.4, top = Y + 40;
-    face(grid, 'W', x0, z0 + 3, z1, g0, top, 2.6, 3.2); face(grid, 'S', z1, x0, x1, g0, top, 2.6, 3.2); face(grid, 'E', x1, z0, z1, g0, top, 2.6, 3.2); face(grid, 'N', z0, x0 + 2.6, x1, g0, top, 2.6, 3.2);
-    box(blueGlass, x0 - 0.05, x0 + 2.6, g0, top + 0.6, z0, z0 + 3); // the blue glass slot
-    box(white, x0 + 2.6, x1, top, top + 0.8, z0, z1); box(roof, x0 + 3, x1 - 0.4, top + 0.8, top + 0.85, z0 + 0.4, z1 - 0.4);
-    box(white, x0 + 1.5, x1 - 1.5, Y, g0, z0 + 1.5, z1 - 1.5); face(store, 'W', x0 + 1.44, z0 + 1.5, z1 - 1.5, Y, g0, 6, g0 - Y); face(store, 'S', z1 - 1.44, x0 + 1.5, x1 - 1.5, Y, g0, 6, g0 - Y);
-    for (const [u, v] of [[x0 + 0.4, z1 - 0.4], [x1 - 0.4, z1 - 0.4], [x0 + 0.4, z0 + 7], [x0 + 0.4, z0 + 15], [(x0 + x1) / 2, z1 - 0.4]]) box(white, u - 0.35, u + 0.35, Y, g0, v - 0.35, v + 0.35);
-    box(white, x0, x1, g0 - 0.5, g0, z0, z1);
-    const mk = new THREE.PlaneGeometry(4, 4).rotateY(-Math.PI / 2).translate(x0 - 0.06, top - 3, z0 + 8); add(logo, mk);
-  }
-  // flags in front of the cube
-  flyingFlag(grp, false, 72, Y + 11, -38, 1.3, 0.4); flyingFlag(grp, true, 75, Y + 11, -38, 1.3, 1.6);
-  for (const u of [72, 75]) box(steel, u - 0.06, u + 0.06, Y, Y + 11, -38.06, -37.94);
-  part.finish();
+  // --- the glass link and tower A: twelve storeys, blank ends with a full-height blue slot and the logo panel
+  { box(frame, 170.5, 178.6, Y, Y + 22.2, 23.2, 28.4); for (const [a, b] of [[[170.45, 23.3], [170.45, 28.3]], [[178.65, 28.3], [178.65, 23.3]]]) { const [Q, L] = frameOf(a, b); wall(blue, a, b, Y, Y + 22, [], { depth: 0 }); for (let y = Y; y < Y + 22; y += 1.83) block(frame, Q, L / 2, y, L, .07, .07); for (let s = 0; s <= L; s += 1.25) block(frame, Q, s, Y, .06, 22, .08); }
+    const [x0, x1, z0, z1] = [163.8, 182.3, 28.3, 54.2], g0 = Y + 4.5, fh = 3.3, top = g0 + 12 * fh + 1.6, n = 8, bw = (z1 - z0) / n, slot = [{ u: 0, y: g0 + .3, w: 2.2, h: top - g0 - .9 }];
+    for (const [a, b] of [[[x0, z0], [x0, z1]], [[x1, z1], [x1, z0]]]) gridWall(a, b, g0 - .8, top, holesOf(n, 0, bw, 12, 2.45, 2.05, g0 + .55, fh), white, .4);
+    for (const [a, b, s] of [[[x0, z1], [x1, z1], 3.1], [[x1, z0], [x0, z0], 15.4]]) { const h = { ...slot[0], u: s }, F = wall(white, a, b, g0 - .8, top, [h], { depth: .5 }); win(F, h, { frame, glass: blue, depth: .5, bars: Array.from({ length: 23 }, (_, i) => ['h', (i + 1) / 24]).concat([['v', .5]]) }); const c = s < 9 ? s + 4.6 : s - 4.6; block(white, F, c, top - 6.4, 5, 5, .18); put((logoM ??= logo()), new THREE.PlaneGeometry(3.6, 1.8).translate(c, top - 3.9, .2), F); }
+    box(whiteD, x0 + .2, x1 - .2, top - .7, top - .6, z0 + .2, z1 - .2); box(white, x0, x1, g0 - .8, g0 - .78, z0, z1); box(whiteD, 168, 176, top - .6, top + 2.4, 36, 46);
+    for (const [a, b] of [[[x0 + 2, z0 + 1], [x0 + 2, z1 - 2]], [[x0 + 2, z1 - 2], [x1 - 1.5, z1 - 2]], [[x1 - 1.5, z1 - 2], [x1 - 1.5, z0 + 1]]]) { const [Q, L] = frameOf(a, b); wall(shop, a, b, Y - .1, g0 - .8, [], { depth: 0 }); for (let s = 0; s <= L; s += 1.6) block(frame, Q, s, Y, .06, g0 - .8 - Y, .08); }
+    for (let i = 0; i <= 4; i++) for (const u of [x0 + .5, x1 - .5]) add(white, kUV(new THREE.CylinderGeometry(.36, .36, g0 - .8 - Y, 20).translate(u, (Y + g0 - .8) / 2, z0 + .5 + i * (z1 - z0 - 1) / 4), 6)); for (const u of [169.8, 175.9]) add(white, kUV(new THREE.CylinderGeometry(.36, .36, g0 - .8 - Y, 20).translate(u, (Y + g0 - .8) / 2, z1 - .5), 6)); }
+  // --- B1: long bands round the soft corner that end in rows of organic windows, then a bay of nine strips
+  { const X = 164, zN = -84.3, R = 9, zA = zN + R, zS = -43.1, top = Y + 22.2, L = zS - zA, yb = -4.2, rows = [0, 1, 2, 3, 4].map(f => [Y + 1.2 + f * 4, Y + 4.1 + f * 4]);
+    const path = [[179.4, zN], [X + R, zN]]; for (let i = 1; i <= 16; i++) { const a = -pi / 2 - pi / 2 * i / 16; path.push([X + R + R * Math.cos(a), zN + R + R * Math.sin(a)]); }
+    const nrm = path.map((p, i) => i < 2 ? [0, -1] : [(p[0] - X - R) / R, (p[1] - zA) / R]), swp = (y, d, e) => [...path.map((p, i) => [p[0] + nrm[i][0] * d, y, p[1] + nrm[i][1] * d]), ...(e ? [[X - d, y, zA + e]] : [])];
+    const ends = [0, 5.4, 3.6, 5.9, 4.1], r = .95; let lo = yb;
+    for (let f = 1; f < 5; f++) { const [a, b] = rows[f]; strip(white, swp(lo, 0), swp(a, 0)); lo = b; strip(org, swp(a - .05, -.28, ends[f]), swp(b + .05, -.28, ends[f])); strip(white, swp(a, 0, ends[f] - r), swp(a, -.3, ends[f] - r)); strip(white, swp(b, 0, ends[f] - r), swp(b, -.3, ends[f] - r));
+      const P = swp(a, -.24, ends[f]); for (let i = 0; i + 1 < P.length; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][2] - P[i][2]), n = Math.max(1, Math.round(l / 1.8)); if (l < 1 && i % 2) continue; for (let k = 0; k < n; k++) rod(frame, [P[i][0] + (P[i + 1][0] - P[i][0]) * k / n, a, P[i][2] + (P[i + 1][2] - P[i][2]) * k / n], [P[i][0] + (P[i + 1][0] - P[i][0]) * k / n, b, P[i][2] + (P[i + 1][2] - P[i][2]) * k / n], .03, 4); } }
+    strip(white, swp(lo, 0), swp(top, 0));
+    const O = [[0, yb], [L, yb], [L, top], [0, top]], F = frameOf([X, zA], [X, zS])[0];
+    for (let f = 4; f > 0; f--) { const [a, b] = rows[f], e = ends[f], N = [[0, b]]; for (let i = 0; i <= 8; i++) { const t = pi / 2 * (1 - i / 8); N.push([e - r + r * Math.cos(t), b - r + r * Math.sin(t)]); } for (let i = 0; i <= 8; i++) { const t = -pi / 2 * i / 8; N.push([e - r + r * Math.cos(t), a + r + r * Math.sin(t)]); } N.push([0, a]); O.push(...N); const c = N.slice(1, -1); strip(white, c.map(([s, y]) => [X, y, zA + s]), c.map(([s, y]) => [X + .3, y, zA + s])); }
+    const round = (Q, q) => { const out = []; Q.forEach((p, i) => { const a = Q[(i + Q.length - 1) % Q.length], b = Q[(i + 1) % Q.length], f = (o, k) => { const l = Math.hypot(o[0] - p[0], o[1] - p[1]), d = Math.min(q, l * .45) / l * k; return [p[0] + (o[0] - p[0]) * d, p[1] + (o[1] - p[1]) * d]; }, s = f(a, 1), e = f(b, 1); for (let k = 0; k <= 6; k++) { const t = k / 6, m = 1 - t; out.push([m * m * s[0] + 2 * m * t * p[0] + t * t * e[0], m * m * s[1] + 2 * m * t * p[1] + t * t * e[1]]); } }); return out; };
+    const H = [], O2 = []; rows.forEach(([a, b], f) => { let x = f ? ends[f] + .75 : 6.4, lean = f % 2 ? .75 : -.75; const E = 23.4, W = f % 2 ? [4.9, 3, 4.4, 3.2, 4.6] : [3.3, 4.8, 3.1, 4.9, 3.6]; for (let i = 0; x < E - 1.6; i++) { let w = Math.min(W[i % 5], E - x); if (E - x - w < 2.2) w = E - x; const l0 = i ? lean : 0, l1 = x + w >= E ? 0 : -lean, Q = [[x + l0, a], [x + w + l1 - .75, a], [x + w - l1 - .75, b], [x - l0, b]], c = x + w / 2 - .37; O2.push({ u: c, y: a, w: w - .75 + 1.4, h: b - a, pts: round(Q.map(([p, y]) => [p - c, y - a]), .95) }); lean = -lean; x += w; } });
+    for (let i = 0; i < 9; i++) H.push({ u: 27.9, y: Y + 1.6 + i * 2.2, w: 6.6, h: 1.45 });
+    wall(white, [X, zA], [X, zS], 0, 0, [...H, ...O2], { top: O, depth: .3 }); H.forEach(h => win(F, h, { frame, glass: pane, depth: .3, bars: [['v', .25], ['v', .5], ['v', .75]] })); O2.forEach(h => win(F, h, { frame, glass: org, depth: .3, f: .07, bars: h.w > 4.6 ? [['v', .5]] : [] }));
+    wall(white, [X, zS], [165.8, zS], Y - 1, top, [], { depth: 0 }); gridWall([179.4, zS], [179.4, zN], -4.2, top, holesOf(11, .6, 3.6, 5, 2.4, 1.9, Y + 2, 3.8), white, .25);
+    const roof = [...path, [X, zS], [179.4, zS]]; lay(whiteD, roof, top - .7); { const P = [...path.map((p, i) => [p[0], p[1]]), [X, zS]], q = (d, y) => P.map((p, i) => { const n = nrm[i] || [-1, 0]; return [p[0] - n[0] * d, y, p[1] - n[1] * d]; }); strip(white, q(0, top), q(.4, top)); strip(white, q(.4, top), q(.4, top - .7)); }
+    box(white, 179.4, 190, -4, Y + 14, -62.5, -50); block(black, F, 21.8, Y - .1, 2.6, 2.6, .05, .01); }
+  // --- letters and shop signs (the BLC building itself is in blc.js)
+  {
+    const letter = (ch, w, F, u, y, z, c = '#ffffff') => { const k = cv(128), g = k.getContext('2d'); g.fillStyle = c; g.font = 'bold 118px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70); const t = tex(k, true, false); put(mat(0xffffff, .5, 0, { map: t, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .12 }), new THREE.PlaneGeometry(w, w).translate(u, y, z), F); };
+    letter('B', 2.4, frameOf([165.7, -43.1], [165.7, 23.3])[0], 64.9, Y + 6.4, .06, '#33383c'); letter('A', 2.4, frameOf([163.8, 28.3], [163.8, 54.2])[0], 25, Y + 2.2, .06, '#33383c');
+    const signs = [['NARVESEN', '#0a6b3f', 8], ['KAVINĖ', '#2b2b2b', 24], ['SUSHI', '#7c1f22', 38], ['TOKU', '#23272a', 52]]; for (const [s, c, u] of signs) { const k = cv(512, 96), g = k.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = 'bold 62px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, 52); const t = tex(k, true, false); put(mat(0xffffff, .5, 0, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .1 }), new THREE.PlaneGeometry(4.2, .78).translate(u, Y + 3.3, .1), frameOf([168.8, -43.1], [168.8, 23.3])[0]); } }
+  // ===== the pavilion over the car-park stair and lift =====
+  { box(white, 65.2, 70.2, T + 2.75, T + 3.05, -9.6, 1.6); box(whiteD, 65.7, 67.6, T, T + 2.75, -9, -5.5); for (const [a, b] of [[[65.5, 1.2], [69.9, 1.2]], [[69.9, 1.2], [69.9, -9.2]], [[69.9, -9.2], [65.5, -9.2]], [[65.5, -9.2], [65.5, 1.2]]]) { const [Q, L] = frameOf(a, b); put(rail, new THREE.PlaneGeometry(L, 2.7).translate(L / 2, T + 1.4, 0), Q); for (let s = 0; s <= L + .01; s += L / Math.round(L / 1.5)) block(frame, Q, s, T, .06, 2.75, .06, -.03); } box(tact, 65.6, 69.8, T + .3, T + .36, -9.1, 1.1); }
+  // ===== lamps, flagpoles, benches, bins, cycle hoops, bollards =====
+  for (const [u, v] of [[80, -38], [104, -40], [126, -40], [126, -28], [82, 16], [102, 14], [122, 16], [160.5, 20], [96, 34], [120, 36], [82, 52], [104, 60], [126, 70], [158, 71], [146, 36], [157.5, -58], [157, -30], [145, -80], [159.6, -8]]) { const y = vFloor(u, v) ?? T; add(pole, new THREE.CylinderGeometry(.055, .085, 8, 12).translate(u, y + 4, v)); add(pole, new THREE.CylinderGeometry(.14, .14, .05, 14).translate(u, y + .03, v)); for (const s of [-1, 1]) { add(pole, new THREE.BoxGeometry(1.1, .06, .2).translate(u + s * .6, y + 8, v)); add(glow, new THREE.BoxGeometry(.7, .02, .15).translate(u + s * .75, y + 7.96, v)); } }
+  const bench = (u, v, a, y) => { const F = new THREE.Matrix4().makeRotationY(a).setPosition(u, y, v), b = (m, w, h, d, x, Y0, z) => put(m, kUV(new THREE.BoxGeometry(w, h, d).translate(x, Y0, z), 2), F); for (let i = 0; i < 4; i++) b(wood, 2.2, .045, .1, 0, .45, -.18 + i * .12); for (let i = 0; i < 3; i++) b(wood, 2.2, .1, .035, 0, .6 + i * .13, -.27 - i * .03); for (const x of [-.85, .85]) { b(black, .05, .44, .44, x, .22, 0); b(black, .05, .5, .04, x, .66, -.29); } };
+  for (const [u, v, a] of [[98, -30, 2.6], [91, -28.6, -.7], [86, -3, .4], [87, -8.5, 3.1], [136, -20.4, .3], [134.6, -14, 3], [147, 61, -1.2], [143.5, 57.6, -1.9], [131, 11.7, .3], [121, 11.6, 0], [76, 45, 1.57], [76, 60, 1.57], [142, 17, .9], [103, 12.6, 0]]) bench(u, v, a, (vFloor(u, v) ?? Y) + ([98, 91, 86, 87, 136, 134.6, 147, 143.5].includes(u) ? .14 : 0));
+  for (const [u, v] of [[116, 14], [100, 66], [159, 27], [140, -46], [88, -36], [130, 66]]) { const y = vFloor(u, v) ?? T; box(black, u - .2, u + .2, y, y + .85, v - .2, v + .2); box(steel, u - .22, u + .22, y + .85, y + .9, v - .22, v + .22); }
+  for (let i = 0; i < 9; i++) { const u = 128 + i * .9, y = T + .05; put(steel, new THREE.TorusGeometry(.32, .022, 8, 18, pi).translate(0, .5, 0), new THREE.Matrix4().makeRotationY(pi / 2).setPosition(u, y, -38)); for (const s of [-1, 1]) rod(steel, [u, y, -38 + s * .32], [u, y + .5, -38 + s * .32], .022); }
+  for (let u = 70; u < 163; u += 2.4) add(pole, new THREE.CylinderGeometry(.06, .06, .9, 12).translate(u, Y + .45, vbFront(u) - .3));
+  for (const [i, u] of [78, 81, 84].entries()) { const v = -39.5; add(mat(0xf3f3f1, .4, .1), new THREE.CylinderGeometry(.045, .08, 11, 12).translate(u, T + 5.5, v)); if (i < 2) flyingFlag(grp, i === 1, u, T + 10.6, v, 1.2, i * 1.3); }
+  // ===== planting: tall feathery grasses and low leafy shrubs, instanced =====
+  { const grass = (() => { const pos = [], col = [], r = rng(8); for (let i = 0; i < 26; i++) { const a = r() * 7, w = .011 + .008 * r(), l = .55 + .5 * r(), b = .12 + .34 * r(), x = Math.cos(a), z = Math.sin(a), q = t => [x * (.04 + b * t * t), l * t, z * (.04 + b * t * t)], sx = -z * w, sz = x * w, plume = i % 3 === 0; const c0 = [.24, .34, .09], c1 = plume ? [.86, .7, .44] : [.55, .62, .22]; for (let k = 0; k < 3; k++) { const p = q(k / 3), e = q((k + 1) / 3), t0 = plume && k === 2 ? 2 : 1 - k / 4, t1 = k === 2 ? (plume ? .6 : .05) : 1 - (k + 1) / 4; const V = [[p, -t0], [p, t0], [e, t1], [p, -t0], [e, t1], [e, -t1], [p, t0], [p, -t0], [e, t1], [e, t1], [p, -t0], [e, -t1]]; for (const [o, s] of V) { pos.push(o[0] + sx * s, o[1], o[2] + sz * s); const m = (o === p ? k : k + 1) / 3; col.push(...c0.map((c, j) => c + (c1[j] - c) * m * m)); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((p, i) => i % 3 === 1 ? .8 : p * .8), 3)); return g; })();
+    const shrub = (() => { const pos = [], col = [], nor = [], r = rng(18); for (let i = 0; i < 70; i++) { const a = r() * 6.283, e = Math.acos(r()), R = .3 + .12 * r(), n = [Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)], c = [n[0] * R, .04 + n[1] * R * .95, n[2] * R], s = .05 + .035 * r(), t = r() * 6.283, d = new THREE.Vector3(Math.cos(t), .35 * (r() - .3), Math.sin(t)).normalize(), b = d.clone().cross(new THREE.Vector3(n[0] + .3 * (r() - .5), n[1] + .3, n[2] + .3 * (r() - .5)).normalize()).normalize(), P = (x, y) => [c[0] + d.x * x * s + b.x * y * s, c[1] + d.y * x * s + b.y * y * s, c[2] + d.z * x * s + b.z * y * s], k = .6 + .6 * r(); const q = [P(-1.3, 0), P(0, -.6), P(1.3, 0), P(0, .6)], x = [0, 1, 2].map(j => q[1][j] - q[0][j]), z = [0, 1, 2].map(j => q[2][j] - q[0][j]), up = (x[1] * z[2] - x[2] * z[1]) * n[0] + (x[2] * z[0] - x[0] * z[2]) * n[1] + (x[0] * z[1] - x[1] * z[0]) * n[2] > 0; for (const p of (up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(j => q[j])) { pos.push(...p); nor.push(n[0] * .5, .4 + n[1] * .6, n[2] * .5); col.push(.34 * k * (.62 + n[1] * .5), .56 * k * (.62 + n[1] * .5), .15 * k); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g; })();
+    const A = [[], []], e = new THREE.Euler(), q = new THREE.Quaternion(), M4 = (x, y, z, s, h) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, rand() * 6.28, 0)), new THREE.Vector3(s, h, s));
+    for (const [b, y] of plants) { if (!b) { for (let i = 0; i < 3; i++) A[i % 2].push(M4(y[0] + .1 * i - .1, y[1], y[2], .7, .8)); continue; } let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of b) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } const n = Math.min(620, Math.abs(vArea(b)) * 5.2), ph = rand() * 9; for (let k = 0, i = 0; i < n && k < n * 8; k++) { const u = u0 + rand() * (u1 - u0), v = v0 + rand() * (v1 - v0); if (!vInside(b, u, v)) continue; i++; const g = Math.sin(u * .55 + ph) + Math.sin(v * .7 + ph * 2) + (rand() - .5) * .9 > .35 ? 0 : 1; A[g].push(M4(u, y(u), v, g ? .8 + .7 * rand() : .8 + .5 * rand(), g ? .7 + .6 * rand() : .8 + .5 * rand())); } }
+    grp.userData.plants = [grass, shrub];
+    [grass, shrub].forEach((g, i) => { const m = new THREE.InstancedMesh(g, mat(0xffffff, .85, 0, { vertexColors: true }), A[i].length); A[i].forEach((x, k) => { m.setMatrixAt(k, x); const c = .8 + .45 * rand(); m.setColorAt(k, new THREE.Color(c * (1 + .12 * rand()), c, c * .95)); }); m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); grp.add(m); }); }
+  // ===== the dry fountain: jets from bronze grates in the southern part, wet granite around =====
+  const jets = []; { lay(mat(0x4a5156, .12, .2, { transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -9 }), vSmooth([[72, 42], [84, 39], [97, 42], [99, 52], [95, 62], [83, 65], [72, 61], [70, 51]], 60), Y + .058); const br = mat(0x4b3d2a, .5, .7); for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const u = 75.5 + i * 4.4 + (j % 2) * 1.6, v = 43.5 + j * 5.6; jets.push([u, v, 5.2 + 2.2 * ih(i, j, 4)]); box(br, u - .3, u + .3, Y + .05, Y + .064, v - .3, v + .3); for (let k = 0; k < 5; k++) box(black, u - .24, u + .24, Y + .064, Y + .068, v - .22 + k * .1, v - .18 + k * .1); } }
+  const nd = 46, drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), mat(0xf2f9fc, .15, 0, { transparent: true, opacity: .62, depthWrite: false, emissive: 0xbfd6df, emissiveIntensity: .16 }), jets.length * nd), dm = new THREE.Matrix4(); drops.frustumCulled = false; drops.renderOrder = 4; grp.add(drops);
+  grp.userData.run = t => { wave.offset.set(t * .035, t * .05); let n = 0; jets.forEach(([u, v, s], j) => { const pw = s * (.72 + .28 * Math.sin(t * .5 + j * .7)); for (let i = 0; i < nd; i++) { const life = 2 * pw / 9.8, a = ((t + i * life / nd + j) % life), h = pw * a - 4.9 * a * a, sp = .03 + .13 * ih(i, j, 3) * a, w = ih(i, j, 9) * 6.28, r = .018 + .02 * ih(i, j, 5); dm.makeScale(r, r * (1.4 + 2.6 * Math.abs(1 - 2 * a / life)), r).setPosition(u + Math.cos(w) * sp * a, Y + .06 + Math.max(0, h), v + Math.sin(w) * sp * a); drops.setMatrixAt(n++, dm); } }); drops.instanceMatrix.needsUpdate = true; };
+  grp.userData.run(0);
+  for (const [m, parts] of bins) { const mesh = lmAdd(grp, mergeGeometries(parts.map(g => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; })), m, ![paving, dark, edge, water, foam, rail, glow, logoM].includes(m)); parts.forEach(p => p.dispose()); }
   grp.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; });
-  grp.userData.flagSite = { x: KM.x + 110, z: KM.z - 20 };
-  grp.position.set(KM.x, KLEV(), KM.z); grp.rotation.y = -KM.a;
-  return grp;
+  grp.userData.flagSite = { x: KM.x + 110, z: KM.z - 20 }; grp.position.set(KM.x, KLEV(), KM.z); grp.rotation.y = -KM.a; return grp;
+}
+let logoM = null;
+function logo() { // white and teal "blc" with the b in a circle
+  const c = cv(512, 256), g = c.getContext('2d'); g.clearRect(0, 0, 512, 256); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(128, 136, 104, 0, 7); g.fill(); g.fillStyle = '#2aa6a0'; g.beginPath(); g.arc(128, 136, 90, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.font = 'bold 180px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('b', 128, 128); g.fillStyle = '#2aa6a0'; g.font = 'bold 190px sans-serif'; g.fillText('lc', 372, 120); const t = tex(c, true, false);
+  const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .3, roughness: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .1 + night }); (window.__glow = window.__glow || []).push(m); return m;
 }

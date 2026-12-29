@@ -19,5 +19,6 @@ function carveChunk() {
       for (let s = 0; s <= n; s++) { const cx = ax + (bx - ax) * s / n, cz = az + (bz - az) * s / n, hc = roadCentreY(cx, cz) - 0.02;
         const i0 = Math.max(0, Math.floor((cx - R - ox) / CV_S)), i1 = Math.min(CV_N - 1, Math.floor((cx + R - ox) / CV_S)), j0 = Math.max(0, Math.floor((cz - R - oz) / CV_S)), j1 = Math.min(CV_N - 1, Math.floor((cz + R - oz) / CV_S));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = ox + (i + 0.5) * CV_S, pz = oz + (j + 0.5) * CV_S, d = Math.hypot(px - cx, pz - cz); if (d > R) continue; const t = hc + Math.max(0, d - r0) * 0.75, o = j * CV_N + i; if (t < a[o]) a[o] = t; } } } }
-  CARVE.set(key, a); if (CARVE.size > 90) CARVE.delete(CARVE.keys().next().value);
+  CARVE.set(key, a);
+  if (CARVE.size > 90) { let far = -1, k0; for (const k of CARVE.keys()) { const kx = Math.round(k / 100000), kz = k - kx * 100000, d = Math.hypot((kx + .5) * CH - player.x, (kz + .5) * CH - player.z); if (d > far) { far = d; k0 = k; } } CARVE.delete(k0); } // drop the farthest: the ground under the player has to match the drawn one
 }

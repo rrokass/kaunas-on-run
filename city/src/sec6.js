@@ -64,11 +64,13 @@ function drawMap() {
   c.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015), wx = MV.x + (e.clientX - innerWidth / 2) / MV.s, wz = MV.z + (e.clientY - innerHeight / 2) / MV.s; MV.s = clamp(MV.s * k, 0.03, 6); MV.x = wx - (e.clientX - innerWidth / 2) / MV.s; MV.z = wz - (e.clientY - innerHeight / 2) / MV.s; drawMap(); }, { passive: false });
   $('radarWrap').addEventListener('click', () => toggleMap());
   $('flyBtn').addEventListener('click', e => { toggleFly(); e.currentTarget.blur(); });
+  $('goldBtn').addEventListener('click', e => { const s = $('hour'); s.value = 20.03; s.dispatchEvent(new Event('input')); e.currentTarget.blur(); }); // the hour at which the sun stands 14 degrees high
   $('dsel').addEventListener('change', e => {
     const target=e.target.value;
     if(target==='front'||target==='roof'||target==='basin') visitBasilica(target);
     else if(['vbridge','vbridge-path','vbridge-air','aleksotas','aleksotas-air'].includes(target))visitAleksotas(target);
-    else if(target==='science'||target==='science-air')visitScience(target==='science-air');
+    else if(target.startsWith('fire'))visitFire(target);
+    else if(target.startsWith('science'))visitScience(target);
     else if(['castle','castle-air','rider'].includes(target))visitCastle(target);
     else if(target==='cathedral'||target==='cathedral-air') visitCathedral(target==='cathedral-air');
     else if(target==='rotuse') {

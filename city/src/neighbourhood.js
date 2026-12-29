@@ -53,12 +53,12 @@ class StreetBatch {
         g.userData.keep=true;
         return g;
       });
-      const paint = mat('scenery-paint-'+kind,()=>new THREE.MeshStandardMaterial({
+      const paint = kind==='balcony'?archMaterial('balcony','glass',{transparent:true,opacity:quality.opacity/100,depthWrite:false,envMapIntensity:1.28}):mat('scenery-paint-'+kind,()=>new THREE.MeshStandardMaterial({
         roughness:kind==='cab' ? .24 : .74,metalness:kind==='cab' ? .38 : .08
       }));
       const mesh=new THREE.InstancedMesh(geo,paint,list.length), c=new THREE.Color();
       list.forEach(([m,col],i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,c.setHex(col)); });
-      mesh.castShadow=kind!=='paint'; mesh.receiveShadow=true;
+      mesh.castShadow=kind!=='paint'&&kind!=='balcony';if(kind==='balcony')mesh.renderOrder=2; mesh.receiveShadow=true;
       if(cell) {
         mesh.computeBoundingSphere();
         CK.facadeGroups.push(mesh);
@@ -114,6 +114,10 @@ function panelDetails(o,rings,cx,cz,g,top,pitched,uOff) {
         box(u,h+1.13,.42,.055,2.2,.06,detailStone);
         box(u,h+2.6,.87,3.15,.22,1.85,detailStone);
         box(u,h+.03,.87,2.8,.22,1.85,0x878782);
+        if(quality.arch>1&&u+2<L){
+          box(u+1.58,h+1,.16,.63,.88,.25,0x626968);
+          for(let j=0;j<4;j++)box(u+1.58,h+.71+j*.19,.295,.58,.156,.05,0xb7b9b1);
+        }
         box(u+.98,h+1.32,.32,.16,.29,.12,0xc5c4ba);
       }
     }
@@ -127,11 +131,14 @@ function panelDetails(o,rings,cx,cz,g,top,pitched,uOff) {
         box(u,h,.6,3,.16,1.32,detailStone);
         box(u,h+.58,1.19,2.94,1,.11,r<.65?accent:0xbdb9ad);
         for(const side of [-1,1])box(u+side*1.43,h+.58,.6,.09,1,1.2,detailStone);
-        if(r<.55) {
-          box(u,h+1.98,1.15,2.91,1.83,.08,detailGlass);
+        if(r<(floors>=12?.74:floors>=9?.64:.52)) {
+          box(u,h+1.98,1.15,2.91,1.83,.08,0xb5d2df,quality.arch>1?'balcony':'box');
           for(const k of [-1.4,-.47,.47,1.4])box(u+k,h+1.98,1.22,.056,1.85,.07,0xd7d8d1);
           box(u,h+2.9,.62,3,.1,1.3,detailStone);
-        } else box(u,h+1.13,1.2,3,.065,.13,detailInk);
+        } else {
+          box(u,h+1.13,1.2,3,.065,.13,detailInk);
+          if(quality.arch>1)for(let k=-2;k<=2;k++)box(u+k*.61,h+1.08,1.2,.045,.18,.05,detailInk);
+        }
         if(r>.82 && u+2.3<L) {
           box(u+1.93,h+.53,.24,.8,.54,.42,0xd7d7cc);
           box(u+1.86,h+.53,.46,.39,.39,.04,0x5c6463,'wheel');
@@ -242,24 +249,6 @@ function addObstacle(points) {
       colGrid.get(k).push(b);CK.col.add(k);
     }
 }
-function parkedCar(x,y,z,tx,tz,colour) {
-  const {box,pos}=detailFrame(x,y,z,tx,tz);
-  box(0,.63,0,4.22,.65,1.76,colour);
-  box(-.12,1.18,0,2.75,.65,1.62,detailGlass,'cab');
-  box(-.21,1.51,0,1.88,.085,1.4,colour);
-  box(2.12,.54,0,.06,.24,.89,detailInk);
-  for(const s of [-1,1]){
-    for(const u of [-1.34,1.34]) {
-      box(u,.34,s*.83,.67,.67,.23,0x202124,'wheel');
-      box(u,.34,s*.95,.4,.4,.03,0x999e9e,'wheel');
-    }
-    box(-.24,1.2,s*.79,.105,.6,.07,detailInk);
-    box(2.12,.79,s*.61,.06,.15,.41,0xffedbe);
-    box(-2.12,.78,s*.61,.06,.19,.44,0xa6231d);
-    box(s*2.13,.42,0,.04,.12,.48,0xe6e5db);
-  }
-  addObstacle([pos(-2.13,0,-.96),pos(2.13,0,-.96),pos(2.13,0,.96),pos(-2.13,0,.96)]);
-}
 function parkingDetails() {
   let total=0;
   for(const [pg,k] of D.a) {
@@ -274,15 +263,14 @@ function parkingDetails() {
     let signed=false;
     for(let u=1.6;u<best-1.2 && total<40;u+=2.85){
       const x=ax+tx*u+nx*2.9,z=az+tz*u+nz*2.9;
-      if(!inChunk(x,z)||detailSeed(x,z,3)<.24||vytMouth(x,z)||basSite(x,z)||(typeof vRoadSkip==="function"&&vRoadSkip(x,z))||water(x,z)>.05)continue;
+      if(!inChunk(x,z)||dsZone(x,z,3)||tnZone(x,z,3)||avZone(x,z,3)||zsMask(x,z)<3||stZone(x,z,2)||detailSeed(x,z,3)<.24||vytMouth(x,z)||basSite(x,z)||(typeof vRoadSkip==="function"&&vRoadSkip(x,z))||water(x,z)>.05)continue;
       const y=H(x,z),{pos}=detailFrame(x,y,z,nx,nz,tx,tz);
       if(![-2.35,0,2.35].every(a=>[-1.1,0,1.1].every(b=>{
         const [px,,pz]=pos(a,0,b);
         return inRings(rings,px,pz)&&!blocked(px,pz,.2)&&roadY(px,pz)==null&&Math.abs(H(px,pz)-y)<.2;
       })))continue;
       const d=detailSeed(x,z,9)<.5?-1:1;
-      const colours=[0x90352e,0x273b4d,0xc0c1bf,0xedece5,0x36393a,0x46534a,0x50687c];
-      parkedCar(x,y+.04,z,d*nx,d*nz,colours[Math.floor(detailSeed(x,z,7)*colours.length)]);total++;
+      parkedCar(x,y+.025,z,d*nx,d*nz);total++;
       if(!signed) {
         const [px,,pz]=pos(-2.32,0,-1.08);
         streetSign(px,H(px,pz),pz,tx,tz,0);signed=true;
@@ -349,7 +337,7 @@ function streetDetails() {
     for (const u of [-24.6,-15.3]) for(let v=8;v<58;v+=5.5) {
       const [x,z]=basWorld(u,v);
       if(!inChunk(x,z)||detailSeed(x,z,17)<.31||(u>-20&&Math.abs(v-49.35)<5))continue; // keep the side entrance stair clear
-      parkedCar(x,BAS.base+.18,z,basS,basC,[0x48515b,0xd4d3ce,0x873a33,0x262b31][Math.floor(detailSeed(x,z,19)*4)]);
+      parkedCar(x,BAS.base+.18,z,basS,basC);
     }
   }
   const paths=new Set(),crossings=[],stops=[];
@@ -364,7 +352,8 @@ function streetDetails() {
       const bx=l[j]/10,bz=l[j+1]/10,len=Math.hypot(bx-x,bz-z);
       if(len<.2)continue;
       const tx=(bx-x)/len,tz=(bz-z)/len,mx=(x+bx)/2,mz=(z+bz)/2;
-      if(j>i&&inChunk(mx,mz)&&!vytMouth(mx,mz)){
+      if(j>i&&inChunk(mx,mz)&&!vytMouth(mx,mz)&&!pdRoadSkip(mx,mz)){
+        streetKit(mx,mz,tx,tz,w,len,name);
         if(wired)trolleySpan(x,z,bx,bz,w);
         if(k===0 && len>=34 && w>=8 && stops.length<3 && detailSeed(mx,mz,6)<.36 &&
           stops.every(([a,b])=>Math.hypot(mx-a,mz-b)>210)){
@@ -372,7 +361,7 @@ function streetDetails() {
           if(busShelter(mx,mz,tx*d,tz*d,w))stops.push([mx,mz]);
         }
       }
-      if(!inChunk(x,z)||!paths.has(l[i]+','+l[i+1])||vytMouth(x,z)||
+      if(!inChunk(x,z)||pdRoadSkip(x,z)||!paths.has(l[i]+','+l[i+1])||vytMouth(x,z)||
         (x>60&&x<110&&z>450&&z<535)||crossings.some(([a,b])=>Math.hypot(x-a,z-b)<14))continue;
       const y=roadCentreY(x,z),{pos,box}=detailFrame(x,y,z,tx,tz);
       if([-1,1].some(s=>{
@@ -380,6 +369,7 @@ function streetDetails() {
         return blocked(px,pz,.45)||roadY(px,pz)!=null||Math.abs(H(px,pz)-y)>.6;
       }))continue;
       const count=Math.floor(w);
+      if(quality.arch>0)for(const s of [-1,1])tactileStrip(box,w,s);
       for(let n=0;n<count;n++){
         const v=n-(count-1)/2;
         // Short pieces follow uphill streets.
@@ -392,5 +382,5 @@ function streetDetails() {
       crossings.push([x,z]);
     }
   }
-  parkingDetails();
+  parkingDetails();kerbCars();
 }

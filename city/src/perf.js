@@ -48,7 +48,7 @@ function cityStats(row){
     row('Batches / instances',PERF.batches+' / '+PERF.instances)+row('Geometry est.',mib(PERF.geoBytes))+
     row('Textures est.',mib(PERF.textureBytes))+row('Queued / active packs',io.queue.length+' / '+io.active)+
     row('Pending tiles',want.filter(w=>chunks.get(w[1])?.level!==w[3]).length)+row('Last build',lastBuild.toFixed(1)+' ms')+
-    row('Cache hits / reads',io.hits+' / '+(io.hits+io.misses))+row('GPU timer',PERF.gpuMs==null?'Unavailable':PERF.gpuMs.toFixed(2)+' ms');
+    row('Cache hits / reads',io.hits+' / '+(io.hits+io.misses))+envStats(row)+row('GPU timer',PERF.gpuMs==null?'Unavailable':PERF.gpuMs.toFixed(2)+' ms');
 }
 function perfEnd() {
   if(PERF.timing){renderer.getContext().endQuery(PERF.timer.TIME_ELAPSED_EXT);PERF.timing=false}
@@ -82,7 +82,8 @@ function perfEnd() {
   }
   g.stroke();
 }
-if (window.__W) { window.__S = scene; window.__C = camera; window.__R = renderer; } /* ?gpudebug=1 */
+  if(window.__W)Object.defineProperty(window,"__BXZ",{get:()=>[BX0,BZ0]});window.__carsAt=(x,z)=>{const L=[];for(const C of chunks.values())if(C.cars)for(const c of C.cars)L.push([CARS[c.m][0],+c.x.toFixed(1),+c.z.toFixed(1),+Math.hypot(c.x-x,c.z-z).toFixed(1)]);return L.sort((a,b)=>a[3]-b[3]);};window.__car=(m,x,z,tx,tz,c)=>{for(const C of chunks.values())if(Math.floor(x/CH)===C.cx&&Math.floor(z/CH)===C.cz){CK=C;parkedCar(x,groundAt(x,z),z,tx,tz,c,m);}};
+if (window.__W) { window.__holes = () => { const d = FARMASK.d; let cut = 0, bare = 0; for (let o = 0; o < 25600; o++) if (d[o * 4]) { cut++; const C = chunks.get((o % 160 - 80) + '_' + ((o / 160 | 0) - 80)); if (!C || !C.ground.visible) bare++; } return [cut, bare, chunks.size]; }; window.__S = scene; Object.defineProperty(window, '__kvn', { get: () => KVN }); Object.defineProperty(window, '__dn', { get: () => ({ xz: dnXZ, sd: dnSD, level: dnLevel, H, Hraw, roadY: roadCentreY }) }); Object.defineProperty(window, '__INS', { get: () => INS }); Object.defineProperty(window, '__ns', { get: () => ({ nsB, MS: MS_, MQ: MQ_, mpAt, mpKS, mpY, mpPt, data: k => chunkData(k), H, H0, surf: mpSurf }) }); window.__fx = { get HDRI() { return HDRI; }, get PLM() { return PLM; }, WG, indoors: () => mirrorIndoors(), get night() { return night; }, MIR, VOL, FXS, get WATER() { return WATER; }, EXP, hour: setHour, bloom: bloomHour, r: updateRender }; window.__C = camera; window.__R = renderer; Object.defineProperty(window, '__MC', { get: () => MC }); window.__gc = (x, z) => groundCover(x, z)[0]; window.__ground = (x, z) => groundAt(x, z); window.__blk = (x, z) => [blocked(x, z), wet(x, z), nsBlocked(x, z, .32), mpBlocked(x, z, .32), vBlocked(x, z, .32)]; window.__pd = (s, d) => pdXZ(s, d); window.__tn = { xz: (s, d) => MT_.xz(s, d), Y: s => tnY(s), sd: (x, z) => MT_.q(x, z) ? [MT_.s, MT_.d, MT_.out] : null, surf: (x, z) => tnSurf(x, z), dn: () => typeof dsApi === "function" ? dsApi() : null }; window.__rw = { xz: (u, v) => rwXZ(u, v), uv: (x, z) => rwUV(x, z), st: () => rwStairs() }; window.__mp = { xz: (s, d) => MS_.xz(s, d), qz: (q, e) => MQ_.xz(q, e), Y: s => mpY(s), py: q => mpPt('py', q), H: (x, z) => H(x, z), top: (s, d) => mpTop(s, d), lawn: (s, d) => lawnAt(...MS_.xz(s, d)), carve: (x, z) => carveAt(x, z), travel: (x, z) => travel(x, z), sd: (x, z) => (MS_.q(x, z), [MS_.s, MS_.d]), blocked: (x, z) => blocked(x, z, .32) }; window.__env = { EU, ENV, setAtmosphere, setSeason, quality }; setTimeout(() => { window.__veg = VEG; window.__water = WATER; window.__chunks = chunks; window.__scene = scene; }, 0); } /* ?gpudebug=1 */
 
 function mib(n){return (n/1048576).toFixed(1)+' MiB'}
 // Unique geometry arrays and material maps, excluding driver overhead and render targets.
@@ -108,4 +109,21 @@ function sceneFootprint(now){
     }
   });
   Object.assign(PERF,{scanned:now,geoBytes:bytes,textureBytes,meshes,batches,instances});return PERF.bytes=mib(bytes+textureBytes);
+}
+
+// Phase 4 rows. "est." marks sizes computed from array and texture dimensions; the rest is counted or timed on the CPU.
+function envStats(row){
+  const S=VEG.stats;let inst=0,tex=0,terr=0,gr=0;
+  for(const q of [...VEG.pools.values(),VEG.far])inst+=q.cap*32;
+  const tx=t=>t?.image?t.image.width*t.image.height*(t.image.depth||1)*(t.format===THREE.RedFormat?1:4)*(t.generateMipmaps?4/3:1):0;
+  tex=tx(VEG.leaf)+tx(VEG.bark)+VEG.imp.width*VEG.imp.height*16/3;
+  for(const c of chunks.values())terr+=(c.ground?.geometry.index?.count||0)/3;
+  for(const q of GRASS.rings)gr+=q.N*16;
+  let water=0;for(const m of WATER.tiles)water+=m.geometry.attributes.position.count*24;
+  const rt=WATER.rt?WATER.rt.width*WATER.rt.height*12:0,n=v=>Math.round(v).toLocaleString('en');
+  return row('Trees drawn / loaded',n(S.visible)+' / '+n(S.total))+row('Plants LOD 0/1/2/far',S.lod.map(n).join(' / '))+row('Plant sorting (CPU)',S.ms.toFixed(2)+' ms')+
+    row('Grass clumps',n(S.grass||0))+row('Vegetation draws',S.draws+(S.grass?GRASS.rings.length:0))+row('Vegetation triangles',n(S.tris+(S.grassTris||0)))+
+    row('Terrain triangles',n(terr))+row('Terrain chunks',chunks.size)+row('Reflection (CPU)',WATER.vis?WATER.ms.toFixed(2)+' ms, every '+[0,5,3,2][quality.reflections]:'idle')+
+    row('Particles',MOTES.mesh?.visible?MOTES.n:0)+row('Vegetation GPU est.',mib(inst+tex+gr))+row('Terrain GPU est.',mib(terr*28+tx(GRASS.layers)))+row('Water GPU est.',mib(water+rt+tx(WM.tex)+tx(WATER.flow)))+
+    row('Season / atmosphere',ENV.season+' / '+ENV.atmo);
 }

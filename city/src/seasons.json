@@ -1,0 +1,6 @@
+{
+  "summer": {"season":"summer","vegetationDensity":1.0,"grassHeightMultiplier":1.0,"grassDryness":0.18,"leafDensity":1.0,"leafColorVariation":0.25,"windStrength":0.35,"windDirection":[0.8,0.6],"groundWetness":0.12,"waterTurbulence":0.4,"atmosphericHaze":0.15,"riverMist":0.05,"autumn":0.0},
+  "spring": {"season":"spring","vegetationDensity":1.0,"grassHeightMultiplier":0.7,"grassDryness":0.06,"leafDensity":0.8,"leafColorVariation":0.35,"windStrength":0.42,"windDirection":[0.7,-0.7],"groundWetness":0.3,"waterTurbulence":0.55,"atmosphericHaze":0.12,"riverMist":0.12,"autumn":0.0},
+  "autumn": {"season":"autumn","vegetationDensity":1.0,"grassHeightMultiplier":0.8,"grassDryness":0.45,"leafDensity":0.72,"leafColorVariation":0.6,"windStrength":0.5,"windDirection":[0.9,0.3],"groundWetness":0.35,"waterTurbulence":0.5,"atmosphericHaze":0.3,"riverMist":0.25,"autumn":0.85},
+  "winter": {"season":"winter","vegetationDensity":0.6,"grassHeightMultiplier":0.35,"grassDryness":0.85,"leafDensity":0.03,"leafColorVariation":0.2,"windStrength":0.45,"windDirection":[0.6,0.8],"groundWetness":0.4,"waterTurbulence":0.35,"atmosphericHaze":0.35,"riverMist":0.2,"autumn":1.0}
+}

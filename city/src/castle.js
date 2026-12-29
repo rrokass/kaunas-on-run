@@ -38,7 +38,7 @@ function visitCastle(target){
 }
 function makeCastleTextures() {
   const S = {}, pick = (r, a) => a[(r() * a.length) | 0];
-  S.brick = paintSet(2, 2, 128, (g, F) => { const r = rng(7), bh = 2 / 26, bw = 0.26; g.fillStyle = F(['#9b9387', 70, 235]); g.fillRect(0, 0, 2, 2);
+  S.brick = paintSet(2, 2, [128,192,256,512][quality.arch], (g, F) => { const r = rng(7), bh = 2 / 26, bw = 0.25; g.fillStyle = F(['#9b9387', 70, 235]); g.fillRect(0, 0, 2, 2);
     for (let row = 0; row < 26; row++) { const off = (row % 2) * bw / 2, dark = row % 13 === 4; for (let x = -off; x < 2; x += bw) { const col = dark ? pick(r, ['#6e3626', '#5e2e22', '#74402c']) : pick(r, ['#a4513a', '#9a4733', '#b25d41', '#8d432f', '#a95a3f', '#94503a', '#b86a4b']); g.fillStyle = F([col, 150 + r() * 70, 185 + r() * 45]); g.fillRect(x + 0.007, row * bh + 0.007, bw - 0.014, bh - 0.014); } } }, 2.2);
   S.stone = paintSet(2, 2, 128, (g, F) => { const r = rng(11); g.fillStyle = F(['#8a8378', 45, 240]); g.fillRect(0, 0, 2, 2);
     for (let i = 0; i < 85; i++) { const x = r() * 2, y = r() * 2, rx = 0.1 + r() * 0.17, ry = rx * (0.7 + r() * 0.3), col = pick(r, ['#7d7a74', '#8f8a80', '#6d6860', '#9a8f7f', '#7a6f62', '#a39a8c', '#5f5c58', '#8b7a68']), rot = r() * 3;
@@ -117,7 +117,7 @@ function buildCastle() {
   }
   // Rounded fieldstones projecting from the mortar at the base.
   const rockRand=rng(1361);
-  const granite=[0x675c51,0x897b6d,0x584e45,0xa18b76,0x857a70].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+  const granite=[0x675c51,0x897b6d,0x584e45,0xa18b76,0x857a70].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96,normalMap:rockNormal(),normalScale:new THREE.Vector2(1.1,1.1)}));
   for(let j=0;j<10;j++)for(let i=0;i<83;i++){
     const a=tau*(i+.48*(j%2)+rockRand()*.14)/83;
     const g=new THREE.DodecahedronGeometry(1,0).rotateY(rockRand()*3).scale(.25+rockRand()*.12,.17+rockRand()*.13,.145).rotateZ(rockRand()*.6-.3);
@@ -214,7 +214,7 @@ function buildCastle() {
   }
   part.finish();
   grp.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; });
-  return grp;
+  insStatic(grp); return grp;
 }
 function placeCastle() { if (!casGroup) casGroup = buildCastle(); TGT.add(casGroup); placeStatue(); }
 const nearCastle = (x, z) => Math.hypot(x - CAS.x, z - CAS.z) < 58 || (x < -50 && x > -150 && Math.abs(z - (-185.4 + (x + 53.8) * (-10.4 / -76.7))) < 12);

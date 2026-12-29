@@ -1,0 +1,9 @@
+// --- The slope between E. Ozeskienes g., Maironio g. and Savanoriu pr.: heights every 10 m from the contour lines of the national map (tools/make_ozeskienes.js) ---
+const OZG = __OZESKIENES__; OZG.h = (() => { let p = 0; return Float32Array.from(OZG.d, v => (p += v) / 10); })();
+function ozHill(x, z, h) { // the corrected ground; eased into the height model along its rim
+  if (x < 1105 || x > 1700 || z < -480 || z > -196) return h; const S = -200 - 95 * zmSt(1470, 1560, x), w = zmSt(1105, 1200, x) * (1 - zmSt(1585, 1700, x)) * zmSt(-480, -425, z) * (1 - zmSt(S - 30, S, z)); if (w <= 0) return h;
+  const c = OZG.c, fx = (x - OZG.x) / 10, fz = (z - OZG.z) / 10, i = Math.min(c - 2, fx | 0), j = Math.min(OZG.h.length / c - 2, fz | 0), p = fx - i, q = fz - j, o = j * c + i, T = OZG.h; return h + ((T[o] * (1 - p) + T[o + 1] * p) * (1 - q) + (T[o + c] * (1 - p) + T[o + c + 1] * p) * q - h) * w; }
+var SG_YARD = [[1113.4, -155.8], [1116.5, -156.8], [1146.9, -176], [1148.8, -177.5], [1140.1, -186.2], [1132.6, -197.7], [1120.2, -216.9], [1089.2, -194.4], [1099.3, -179]];
+function ozRimIn(P, x, z) { let d = 1e9, r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); if (b[1] > z !== a[1] > z && x < a[0] + (z - a[1]) / dz * dx) r = !r; } return r ? d : -d; }
+function ozbGrade(x, z, h) { // the yard of the Synagogue: level round the house, along the fences the slope of the streets stays
+  if (x < 1084 || x > 1156 || z < -222 || z > -150) return h; const d = ozRimIn(SG_YARD, x, z); if (d < .2) return h; const v = (x - 1109.9) * .5452 + (z + 170.9) * .8385, t = 34.24 + Math.min(1, Math.max(0, (12 - v) / 24)) * .5, k = zmSt(.2, 2.6, d) * zmSt(-21, -15, v); return h + (t - h) * k; }

@@ -26,6 +26,8 @@ function computeWant(){
     residentKeys.add(w[1]);
     for(const pk of dependencies(w[1]))need.add(pk);
   }
+  // a block that is being built (src/slices.js) keeps its data, also after a jump to another place
+  if(typeof SLICE!=="undefined"&&SLICE.job)for(const pk of dependencies(SLICE.job.key))need.add(pk);
   for(const pk of packs.keys())if(!need.has(pk))packs.delete(pk);
   for(const pk of need)loadPack(pk);
 }
@@ -55,12 +57,6 @@ function stream(now,budget=1){
     if(keep.has(C.key))continue;
     const edge=Math.hypot(Math.max(0,Math.abs((C.cx+.5)*CH-player.x)-CH/2),Math.max(0,Math.abs((C.cz+.5)*CH-player.z)-CH/2));
     if(edge>quality.distance*viewScale+80){unloadChunk(C);if(++released===2)break}
-  }
-  // Gradually thin the fine twig layer. The main canopy remains intact.
-  for(const c of chunks.values())if(c.twigs){
-    const edge=Math.hypot(Math.max(0,Math.abs((c.cx+.5)*CH-player.x)-CH/2),Math.max(0,Math.abs((c.cz+.5)*CH-player.z)-CH/2));
-    const weight=clamp((300-edge)/200,0,1);
-    for(const m of c.twigs)m.count=Math.round(m.instanceMatrix.count*weight);
   }
   return built;
 }

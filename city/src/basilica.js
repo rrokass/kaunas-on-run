@@ -562,7 +562,7 @@ function buildBasilica() {
     geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(.74,-.45,-.75),2.65);
     const map=tex(c,true,false),flag=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.92,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16}));
     flag.position.set(x+.05,10.47,62);flag.scale.setScalar(.82);flag.castShadow=true;root.add(flag);
-    townFlags.push({geo,grp:root,width:1.95,phase:1.3*i});
+    townFlags.push({geo,flag,width:1.95,phase:1.3*i});
   }
   waveTownFlags(0);
   { const pts=[];for(const v of [3,20,37,54,66])pts.push(...basWorld(24,v));const prev=TGT;TGT=scene;plantTrees(pts);TGT=prev; }

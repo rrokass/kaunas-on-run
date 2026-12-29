@@ -7,12 +7,12 @@ const WG = WEBGPU ? (() => {
     bn: null, ao: null, post: null, aoBase: 16,
     lens: { uniforms: { uTime: U(0), uVig: U(0.32), uCA: U(0.00018), uGrain: U(0.018) } },
     rays: { uniforms: { uSun: U(new T.Vector2(0.5, 0.5)), uStr: U(0), uCol: U(new T.Color(1, 0.9, 0.75)), uAsp: U(1) } },
-    grade: { uniforms: { uWarm: U(0.5) } },
+    grade: { uniforms: { uLo: U(new T.Vector3()), uHi: U(new T.Vector3()), uTone: U(new T.Vector4(.13, 1.035, 1, 0)), uExp: U(.5) } },
     fogSun: U(new T.Vector3(0, 1, 0)), fogSunCol: U(new T.Vector3()),
     lum: { rt: null, q: null, busy: false, last: 0 },
   };
   const b = { strength: 0.25, threshold: 0.92 };
-  W.bloom = { get strength() { return b.strength; }, set strength(v) { b.strength = v; if (W.bn) W.bn.strength.value = v; },
+  W.bloom = { emitGain: U(1), get strength() { return b.strength; }, set strength(v) { b.strength = v; if (W.bn) W.bn.strength.value = v * 3; } /* the WebGL pass multiplies by 3 itself */,
     get threshold() { return b.threshold; }, set threshold(v) { b.threshold = v; if (W.bn) W.bn.threshold.value = v; } };
   W.composer = { render() { if (W.post) { W.post.render(); wgLumMeasure(); } }, setSize() {}, setPixelRatio() {}, passes: [], addPass() {}, insertPass() {} };
   return W;
@@ -24,9 +24,11 @@ function wgFog() {
   const h0 = T.max(T.cameraPosition.y.sub(24), -20), h1 = T.max(T.positionWorld.y.sub(24), -20), dh = h1.sub(h0);
   const e0 = T.exp(h0.mul(-0.011)), e1 = T.exp(h1.mul(-0.011)), hf = T.select(T.abs(dh).greaterThan(0.05), e0.sub(e1).div(dh.mul(0.011)), e0);
   const dens = T.reference('density', 'float', scene.fog), col = T.reference('color', 'color', scene.fog);
-  const f = T.float(1).sub(T.exp(dens.mul(-1.45).mul(fd).mul(hf)));
+  const M = MISTU, ma = T.max(T.cameraPosition.y.sub(M.y), -1), mb = T.max(T.positionWorld.y.sub(M.y), -1), md = mb.sub(ma), ea = T.exp(ma.mul(-.20)), me = T.select(T.abs(md).greaterThan(.05), ea.sub(T.exp(mb.mul(-.20))).div(md.mul(.20)), ea); let ms = M.x.mul(me);
+  if (quality.volFog) { const n = quality.volFog > 1 ? 5 : 2; let mv = T.float(0); for (let i = 1; i <= n; i++) { const q = T.cameraPosition.add(fv.mul((i - .5) / n)); mv = mv.add(T.sin(q.x.mul(.017).add(M.w.mul(3)).add(T.sin(q.z.mul(.011)).mul(1.7))).mul(T.sin(q.z.mul(.021).sub(M.w.mul(2)).add(T.sin(q.x.mul(.013).add(q.y.mul(.1))).mul(1.3)))).mul(.5).add(.5)); } ms = ms.mul(mv.mul(1.3 / n).add(.35)); }
+  const f = T.float(1).sub(T.exp(dens.mul(1.45).mul(hf).add(ms).add(M.z.mul(hf)).mul(fd).negate()));
   const sunAmt = T.pow(T.max(T.dot(fv.div(T.max(fd, 0.001)), WG.fogSun), 0), 7);
-  return T.fog(col.add(WG.fogSunCol.mul(sunAmt)), f);
+  return wgFinish(col.add(WG.fogSunCol.mul(sunAmt)), f);
 }
 
 // value noise and fbm, shared by the clouds
@@ -35,30 +37,20 @@ const wgNoise = WEBGPU ? (() => { const T = TX;
   const n = T.Fn(([p]) => { const i = T.floor(p).toVar(), f0 = T.fract(p).toVar(), f = f0.mul(f0).mul(T.float(3).sub(f0.mul(2))).toVar();
     return T.mix(T.mix(h(i), h(i.add(T.vec2(1, 0))), f.x), T.mix(h(i.add(T.vec2(0, 1))), h(i.add(T.vec2(1, 1))), f.x), f.y); });
   const fbm = T.Fn(([p0]) => { const p = T.vec2(p0).toVar(), s = T.float(0).toVar(); let a = 0.5;
-    for (let i = 0; i < 6; i++) { s.addAssign(n(p).mul(a)); p.assign(p.mul(2.03).add(T.vec2(1.7, 9.2))); a *= 0.5; } return s; });
+    for (let i = 0; i < [3, 4, 6, 7][quality.scatter]; i++) { s.addAssign(n(p).mul(a)); p.assign(p.mul(2.03).add(T.vec2(1.7, 9.2))); a *= 0.5; } return s; });
   return { h, n, fbm }; })() : null;
 
 // The moving cloud layer high above the city.
 function wgCloudMat() {
-  const T = TX, u = { uT: T.uniform(0), uSun: T.uniform(sunDir), uDay: T.uniform(1), uSunCol: T.uniform(new T.Color()), uCam: T.uniform(new T.Vector3()) };
+  const T = TX, u = { uT: T.uniform(0), uSun: T.uniform(sunDir), uDay: T.uniform(1), uSunCol: T.uniform(new T.Color()), uCam: T.uniform(new T.Vector3()), uCov: T.uniform(0) };
   const vW = T.positionWorld, p = vW.xz.div(1400).add(T.vec2(u.uT.mul(0.004), u.uT.mul(0.0016)));
-  const d = wgNoise.fbm(p), cov = T.smoothstep(0.5, 0.78, d), thick = T.smoothstep(0.5, 0.95, wgNoise.fbm(p.add(u.uSun.xz.mul(0.06))));
+  const d = wgNoise.fbm(p), cov0 = T.smoothstep(T.float(0.5).sub(u.uCov), T.float(0.78).sub(u.uCov.mul(.6)), d), cov = quality.scatter > 1 ? T.max(cov0, T.smoothstep(.46, .80, wgNoise.fbm(T.vec2(p.x.mul(.35).add(p.y.mul(.2)), p.y.mul(1.9).sub(p.x.mul(.6))).add(u.uT.mul(.0011)))).mul(.34).mul(T.clamp(T.float(1).sub(u.uCov.mul(2)), 0, 1))) : cov0, thick = T.smoothstep(0.5, 0.95, wgNoise.fbm(p.add(u.uSun.xz.mul(0.06))));
   const lit = T.mix(T.vec3(1), T.vec3(u.uSunCol), 0.55).mul(T.float(1.15).sub(thick.mul(0.55)));
   const shade = T.mix(T.vec3(0.55, 0.6, 0.68), T.vec3(0.35, 0.38, 0.44), thick);
   const col = T.mix(shade, lit, T.clamp(T.max(u.uSun.y, 0).mul(1.3).add(0.35), 0, 1)).mul(u.uDay.mul(0.94).add(0.06));
   const fade = T.float(1).sub(T.smoothstep(1800, 3900, vW.xz.sub(u.uCam.xz).length()));
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, fog: false });
   m.colorNode = col.mul(2.2); m.opacityNode = cov.mul(0.85).mul(fade); m.uniforms = u; return m;
-}
-
-// Water: the normal map sampled at three scales and speeds, as in the WebGL shader patch.
-function wgWater(m) {
-  const T = TX, nm = m.normalMap; if (!nm) return;
-  const rep = T.uniform(nm.repeat), off = T.uniform(nm.offset), t = WATERU, base = T.uv().mul(rep).add(off);
-  const s = q => T.texture(nm, q).xyz.mul(2).sub(1);
-  const n1 = s(base), n2 = s(base.mul(0.31).add(T.vec2(t.mul(0.006), t.mul(-0.009)))), n3 = s(base.mul(2.7).add(T.vec2(t.mul(-0.03), t.mul(0.017))));
-  const N = T.normalize(T.vec3(n1.xy.add(n2.xy.mul(1.3)).add(n3.xy.mul(0.45)), n1.z.mul(n2.z)));
-  m.normalNode = T.normalMap(N.mul(0.5).add(0.5), T.uniform(m.normalScale)); m.needsUpdate = true;
 }
 
 // Eye adaptation: a 64 x 9 log-luminance image of the frame (64 px rows meet WebGPU's 256-byte copy alignment), read back a few times a second.
@@ -78,19 +70,20 @@ function wgLumMeasure() {
 }
 
 // The post chain: scene (colour + view normals + depth) -> ambient occlusion (denoised) -> bloom -> god rays, chromatic
-// aberration, vignette, grain -> tone mapping -> colour grading. Built once everything it reads exists.
+// aberration, vignette, grain -> colour grading -> tone mapping. Built once everything it reads exists.
 function wgBuildPost(nodes) {
   const T = TX, { aoNode, denoiseNode, bloomNode } = nodes;
-  const sp = T.pass(scene, camera, { samples: quality.aa });
+  const sp = T.pass(scene, camera, { samples: quality.aa }); sp.setMRT(T.mrt({ output: T.output, plants: T.vec4(0) })); // foliage is marked: depth-based occlusion between single blades and leaves only adds noise
+  { const q = sp.getTexture('plants'); q.format = THREE.RedFormat; q.type = THREE.UnsignedByteType; } const plants = sp.getTextureNode('plants');
   const col = sp.getTextureNode('output'), nrm = null, dep = sp.getTextureNode('depth');
   const ao = aoNode(dep, nrm, camera);  ao.radius.value = 2.8; ao.distanceExponent.value = 1.8; ao.thickness.value = 3.5; ao.scale.value = 1.45; ao.distanceFallOff.value = 1; ao.samples.value = quality.ao || 8; WG.ao = ao;
   // GTAO is sampled with per-pixel noise; the edge-aware denoiser smooths it as the WebGL GTAOPass does (normals rebuilt from depth)
   const dn = quality.ao ? denoiseNode(ao.getTextureNode(), dep, nrm, camera) : T.vec4(1);
   // AO, then the safety net against invalid pixels; stored once so bloom and the lens pass read a texture instead of re-running AO
-  const lit = T.convertToTexture(T.vec4(T.min(T.max(col.rgb.mul(dn.r), 0), 6e4), 1));
-  const bn = bloomNode(lit, WG.bloom.strength, 0.55, WG.bloom.threshold); WG.bn = bn;
+  let lit; const lm = T.min(T.max(col.rgb.mul(T.mix(dn.r, 1, plants.r.mul(.85))), 0), 96); lit = T.convertToTexture(T.vec4(T.select(T.dot(lm, lm).greaterThanEqual(0), lm, T.vec3(0)).add(wgVolumetric(dep) || T.vec3(0)), T.select(col.a.greaterThan(1), T.min(col.a, 41), T.float(1))));
+  const sharp = lit; const bn = bloomNode(lit, WG.bloom.strength * 3, 0.55, WG.bloom.threshold), hp = wgBloomPass(WG.bloom.emitGain); bn.highPassFn = ({ input, threshold }) => hp(input, threshold); WG.bn = bn;
   const tx = T.convertToTexture(lit.add(bn)); wgLumInit(tx);
-  const L = WG.lens.uniforms, R = WG.rays.uniforms, G = WG.grade.uniforms;
+  const L = WG.lens.uniforms, R = WG.rays.uniforms;
   const lensRays = T.Fn(() => {
     const vUv = T.uv(), cc = vUv.sub(0.5), r2 = T.dot(cc, cc), o = cc.mul(L.uCA).mul(r2.mul(4).add(1));
     const res = T.vec3(tx.sample(vUv.add(o)).r, tx.sample(vUv).g, tx.sample(vUv.sub(o)).b).toVar();
@@ -107,13 +100,7 @@ function wgBuildPost(nodes) {
     res.mulAssign(g.mul(L.uGrain).add(1));
     return T.vec4(res, 1);
   })();
-  const out = T.renderOutput(lensRays);
-  const graded = T.Fn(() => {
-    const x = out.rgb.toVar(), l = T.luminance(x);
-    x.assign(T.mix(T.vec3(l), x, 1.035)); x.assign(T.mix(x, x.mul(x).mul(T.float(3).sub(x.mul(2))), 0.13));
-    x.addAssign(T.mix(T.vec3(-0.008, 0, 0.014), T.vec3(0.018, 0.008, -0.012), T.smoothstep(0.15, 0.85, l)).mul(G.uWarm));
-    return T.vec4(T.clamp(x, 0, 1), 1);
-  })();
+  const graded = T.renderOutput(wgGrade(lensRays.rgb)); // the ACES curve comes last
   const post = new T.RenderPipeline(renderer); post.outputColorTransform = false; post.outputNode = graded; WG.post = post;
 }
 
@@ -125,30 +112,8 @@ function wgPlant() { // plantField / plantColor from the plant shader, on the sh
   const T = TX, nz = plantNoise(), s = q => T.texture(nz, q.add(0.5).div(256)).rg;
   const field = p => { const f = s(p.div(32)).mul(0.54).add(s(T.vec2(p.x.add(p.y), p.y.sub(p.x)).div(11)).mul(0.31)).add(s(p.div(2.63)).mul(0.15));
     return T.vec2(T.smoothstep(0.43, 0.79, f.x), T.smoothstep(0.21, 0.79, f.y)); };
-  const color = f => T.mix(T.mix(T.vec3(0.135, 0.192, 0.042), T.vec3(0.044, 0.144, 0.029), f.y), T.mix(T.vec3(0.364, 0.249, 0.087), T.vec3(0.209, 0.112, 0.043), T.smoothstep(0.64, 1, f.x)), f.x);
+  const color = f => T.mix(T.mix(T.vec3(0.142, 0.172, 0.058), T.vec3(0.070, 0.122, 0.036), f.y), T.mix(T.vec3(0.364, 0.249, 0.087), T.vec3(0.209, 0.112, 0.043), T.smoothstep(0.64, 1, f.x)), f.x);
   return { field, color };
-}
-function wgLawn(mat, mask, tile) { // lawn blended into a chunk's painted ground where the mask says lawn
-  const T = TX, P = wgPlant(), gm = T.smoothstep(0.15, 0.85, T.texture(mask, wgUV(mat.map)).r), wuv = wgUV(mat.normalMap);
-  const a = T.texture(tile, wuv.mul(2)).rgb, b = T.texture(tile, wuv.mul(0.37).add(0.31)).rgb;
-  const detail = T.clamp(T.dot(T.mix(a, b, 0.35), T.vec3(2, 4.7, 1)), 0.24, 2.1);
-  mat.colorNode = T.vec4(T.mix(T.materialColor.rgb, P.color(P.field(wuv.mul(6))).mul(detail), gm), T.materialColor.a); mat.needsUpdate = true;
-}
-function wgBlades(mat, U, geo) {
-  if (!geo.attributes.normal) geo.setAttribute('normal', new TX.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((v, i) => i % 3 === 1 ? 1 : 0), 3)); // camera-following blade clumps: placed, bent and swayed in the vertex stage
-  const T = TX, P = wgPlant(), aP = T.attribute('aP', 'vec4'), R = U.uR.value, span = U.uSpan.value, A = U.uA.value;
-  const uCam = T.uniform(U.uCam.value), uTexC = T.uniform(U.uTexC.value), uBase = T.reference('value', 'float', U.uBase), uTime = T.reference('value', 'float', U.uTime);
-  const wp = uCam.add(wgModP(aP.xy.sub(uCam).add(R), span)).sub(R), tuv = wp.sub(uTexC).div(A).add(0.5), hm = T.texture(U.uHM.value, tuv);
-  const inT = T.step(0, tuv.x).mul(T.step(tuv.x, 1)).mul(T.step(0, tuv.y)).mul(T.step(tuv.y, 1));
-  const fade = T.float(1).sub(T.smoothstep(R * 0.55, R * 0.97, wp.sub(uCam).length())), growth = P.field(wp);
-  const tall = T.mix(0.065, 0.52, growth.y).mul(aP.z.mul(0.52).add(0.74)).mul(T.float(1).sub(growth.x.mul(0.32))).mul(fade).mul(T.smoothstep(0.3, 0.75, hm.g)).mul(inT);
-  const ang = aP.w.mul(6.2832), c = T.cos(ang), s = T.sin(ang), p = T.attribute('position', 'vec3'), t = p.y; // raw attribute: positionLocal becomes the moved position once positionNode is set
-  const gust = T.sin(uTime.mul(1.6).add(wp.x.mul(0.31)).add(wp.y.mul(0.17))).mul(0.6).add(T.sin(uTime.mul(2.7).add(wp.x.mul(0.9)).sub(wp.y.mul(0.6))).mul(0.3)).add(T.sin(uTime.mul(5.1).add(aP.z.mul(20))).mul(0.1));
-  const lp = T.vec3(p.x.mul(c).sub(p.z.mul(s)), 0, p.x.mul(s).add(p.z.mul(c))).mul(tall.mul(1.4).add(0.6)), sw = gust.mul(t).mul(t).mul(tall).mul(3);
-  mat.positionNode = T.vec3(wp.x.add(lp.x).add(sw.mul(0.09)), uBase.add(hm.r).add(t.mul(tall)), wp.y.add(lp.z).add(sw.mul(0.04)));
-  const g2 = T.vec2(T.clamp(growth.x.add(aP.w.sub(0.5).mul(0.13)).add(t.mul(0.12)), 0, 1), growth.y);
-  mat.colorNode = T.varying(P.color(g2).mul(T.mix(0.26, 0.86, t)).mul(aP.z.mul(0.48).add(0.76))).mul(1.6);
-  mat.normalNode = T.normalize(T.cameraViewMatrix.mul(T.vec4(T.normalize(T.vec3(s.mul(-0.35), 1, c.mul(0.35))), 0)).xyz); // blades sit in world space mat.needsUpdate = true;
 }
 function wgFarMask(fm) { // the coarse landscape is cut away wherever a detailed chunk is loaded
   const T = TX, on = T.texture(FARMASK.tex, T.floor(T.positionWorld.xz.div(CH)).add(80.5).div(160)).r;
@@ -160,7 +125,7 @@ function wgBrick(m, bMap, rep) { // painted decor over tiled brick, as the brick
 }
 function wgGlow(gp) { // lamp halos: camera-facing additive sprites (WebGPU points are one pixel wide)
   const T = TX, n = gp.length / 3, pos = T.instancedBufferAttribute(new TX.InstancedBufferAttribute(new Float32Array(gp), 3));
-  const m = new T.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+  const m = new T.SpriteNodeMaterial({ transparent: true, depthWrite: false, ...ADDLIGHT, fog: false });
   m.positionNode = pos; m.scaleNode = T.float(4.4 * Math.tan(camera.fov * Math.PI / 360));
   const a = T.pow(T.max(T.float(1).sub(T.uv().sub(0.5).length().mul(2)), 0), 2.6), vF = T.clamp(T.float(1).sub(T.cameraPosition.distance(pos).sub(150).div(400)), 0, 1);
   m.colorNode = T.vec4(T.vec3(1, 0.78, 0.5).mul(a.mul(1.6)).mul(T.reference('value', 'float', glowMat.uniforms.uOn)).mul(vF), 1);
@@ -206,12 +171,12 @@ function wgGlass(m, U, paint) {
       const piers=T.smoothstep(.02,.07,T.abs(bay.sub(.39))).mul(.52).add(.48);
       c.mulAssign(T.select(hall,piers.mul(T.select(bay.lessThan(.13),bars.mul(.62).add(.38),T.float(1))),T.smoothstep(.01,.08,T.min(v,T.float(1).sub(v))).mul(.47).add(.53)));
       const lit = T.select(hall, T.float(0.8), T.step(0.38, T.fract(id.mul(3.7))));
-      const L = c.mul(T.select(hall, T.float(0.36), T.float(0.53))).mul(T.float(1).sub(gNight)).add(c.mul(T.vec3(1, 0.78, 0.5)).mul(lit).mul(gNight).mul(1.3));
+      const L = c.mul(T.select(hall, T.float(0.36), T.float(0.53))).mul(T.float(1).sub(gNight)).mul(T.float(1).sub(room.z)).add(c.mul(T.vec3(1, 0.78, 0.5)).mul(lit).mul(gNight).mul(1.3));
       out.assign(T.vec4(L.mul(T.float(1).sub(T.pow(T.float(1).sub(T.clamp(rd.z,0,1)),5).mul(.88))).mul(gM), gM));
     });
     return out;
   })();
-  m.colorNode = T.vec4(base.rgb.mul(T.float(1).sub(res.w.mul(0.6))), base.a);
+  m.colorNode = T.vec4(base.rgb.mul(T.float(1).sub(res.w.mul(0.6).mul(T.float(1).sub(T.uniform(U.gRoom.value).z)))), base.a);
   m.emissiveNode = T.materialEmissive.add(res.xyz); m.needsUpdate = true;
 }
 

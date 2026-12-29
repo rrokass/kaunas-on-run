@@ -5,13 +5,13 @@ function vytCurb(x) {
   if (x < 83) return 520.5 + (x - 83) * 2.6 / 16 - 4.8 * Math.hypot(1, 2.6 / 16);
   return 517.1 + Math.min(0, x - 92.6) * 2.1 / 9.6;
 }
-const vytMouth = (x, z) => x > VBR.west && x < VBR.east && z > 505 && z < vytCurb(x) + 7;
+const vytMouth = (x, z) => vjHull(x, z) || x > VBR.west && x < VBR.east && z > 505 && z < vytCurb(x) + 7;
 const vytApproachSkip = l10 => { for (let i = 0; i < l10.length; i += 2) { const x = l10[i] / 10, z = l10[i + 1] / 10; if (x < 72 || x > 100 || z < 500 || z > 525) return false; } return true; };
 // H. ir O. Minkovskių g. sits down on the river embankment (~16 m) and the bridge crosses it as an overpass; the elevation data smooths that into one
 // long ramp, so the corridor is flattened (s = z - 0.1x runs across the road) and the rise to Veiverių g. becomes a steep slope
 // Minkovskių g. runs in a cutting: level at 16 m from the river side up to its south pavement (s = z - 0.1x ≈ 482.5), then a straight
 // rock-faced bank rises to the north pavement edge of Veiverių g. (VEIV_S: that edge's s along x), so neither street sits on the slope
-const MINK = { h: 16.0, s0: 445, s1: 455, s2: 482.5, x0: -30, x1: 260 };
+const MINK = { h: 22.3, s0: 445, s1: 455, s2: 482.5, x0: -30, x1: 260 };
 const VEIV_S = [[-30, 489], [-10, 491.5], [38, 497], [54, 499.3], [67, 502.8], [83, 503.6], [103, 503.6], [125, 499.5], [147, 497.5], [200, 498.2], [233, 498.8], [260, 499]];
 function veivS(x) { const T = VEIV_S; if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const t = (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t; } return T[T.length - 1][1]; }
 function Hraw(x, z) { const b = Hbase(x, z); if (x < MINK.x0 || x > MINK.x1 || z < 380 || z > 580) return b; const s = z - 0.1 * x, s3 = veivS(x);
@@ -25,14 +25,22 @@ function Hraw(x, z) { const b = Hbase(x, z); if (x < MINK.x0 || x > MINK.x1 || z
   const target = MINK.h + (VBR.grade - MINK.h) * rise;
   return original + (target - original) * blend * blend * (3 - 2 * blend);
 }
+// what one walks and drives on: the drawn deck itself, and beyond it the drawn corners towards Veiverių g. (triangles of VBR.tri)
+function vytBridgeFloor(x, z) {
+  if (!VBR.floor || x < 55 || x > 112 || z < 245 || z > 525) return -1e9;
+  const [UC, R, Wk] = VBR.floor, [u, v] = VBR.coords(x, z); if (u >= 0 && u <= UC && v <= Wk) return VBR.deck(u) + (v < R ? .005 : .18);
+  let y = -1e9; if (z > 504) for (const t of VBR.tri) { const X = x - t[0], Z = z - t[2], a = (X * (t[8] - t[2]) - (t[6] - t[0]) * Z) / t[9], b = ((t[3] - t[0]) * Z - X * (t[5] - t[2])) / t[9]; if (a < -1e-3 || b < -1e-3 || a + b > 1.001) continue; y = Math.max(y, t[1] + a * (t[4] - t[1]) + b * (t[7] - t[1])); }
+  return y;
+}
 const inVytBridge = (x, z) => x > 72 && x < 100 && z > 243 && z < 513;
 function brCanvasTex(w, h, draw, rx = 1, ry = 1) { const c = cv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(rx, ry); return t; }
 function brNoise(g, w, h, base, n, amp) { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const s = Math.random(); g.fillStyle = s < 0.5 ? `rgba(0,0,0,${Math.random() * amp})` : `rgba(255,240,220,${Math.random() * amp * 0.7})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } }
 function buildVytBridge() {
   const [ax, az] = VBR.a, [bx, bz] = VBR.b, L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx;
   const UE = L + (520.5 - bz) / dz;
-  const y0 = Hbase(ax, az) + 0.35, y1 = VBR.grade + 0.16;
-  const Y = u => u >= L ? y1 : y0 + (y1 - y0) * u / L + Math.sin(Math.PI * u / L);
+  const y0 = mpGrade(ax, az, Hbase(ax, az)) + 0.35, y1 = VBR.grade + 0.16;
+  // the deck lies .35 m over the ground; its last 14 m towards the town come down to the street (before: a step of .35 m in the carriageway)
+  const Y = u => u >= L ? y1 : y0 + (y1 - y0) * u / L + Math.sin(Math.PI * u / L) - (u < 14 ? (y0 - mpY(0) - MPH.road) * (1 - Math.max(0, u) / 14) ** 2 * (1 + Math.max(0, u) / 7) : 0);
   const W = (u, v) => [ax + dx * u + nx * v, az + dz * u + nz * v];
   const grp = new THREE.Group(), add = (geo, mat, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; grp.add(m); return m; };
   const at = (geo, u, v, y, rot = 0) => { const [x, z] = W(u, v); return geo.rotateY(Math.atan2(-dz, dx) + rot).translate(x, y, z); };
@@ -62,7 +70,7 @@ function buildVytBridge() {
   const mk=[],LD=(R-.45)/3;
   for(let u=1;u+3<L;u+=6)mk.push(ribbon(-LD-.07,.014,-LD+.07,.014,4,1,u,u+3));
   for(const v of [-R+.32,LD-.12,LD+.12,R-.32])mk.push(ribbon(v-.064,.014,v+.064,.014,4,1));
-  add(mergeGeometries(mk), markM, false);
+  add(mergeGeometries(mk), markM, false); buildVytJunction(add, corM, markM);
   girM.side = THREE.DoubleSide; corM.side = THREE.DoubleSide; darkM.side = THREE.DoubleSide;
   const bayConcrete=new THREE.MeshStandardMaterial({map:brCanvasTex(512,512,(g,w,h)=>{
     brNoise(g,w,h,'#afa89c',76000,.14);
@@ -114,7 +122,7 @@ function buildVytBridge() {
       const light=g.createRadialGradient(64,64,0,64,64,64);
       light.addColorStop(0,'#ffdea4');light.addColorStop(.52,'#816445');light.addColorStop(1,'#000000');
       g.fillStyle=light;g.fillRect(0,0,w,h);
-    }),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending
+    }),transparent:true,opacity:0,depthWrite:false,...ADDLIGHT
   });
 
   VBR.coords=(x,z)=>[(x-ax)*dx+(z-az)*dz,Math.abs((x-ax)*nx+(z-az)*nz)];
@@ -582,6 +590,7 @@ function buildVytBridge() {
     }
     const mk3 = (arr, lift, uvs) => { const g = new THREE.BufferGeometry(); const p = arr.slice(); for (let i = 1; i < p.length; i += 3) p[i] += lift; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const uv = []; for (let i = 0; i < p.length; i += 3) uv.push(p[i] / uvs, p[i + 2] / uvs); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
     const fm = roadM.clone(); fm.side = THREE.DoubleSide; const tm = tileM.clone(); tm.side = THREE.DoubleSide;
+    for (const [arr, lift] of [[fil, .005], [ring, 0]]) for (let i = 0; i < arr.length; i += 9) { const t = arr.slice(i, i + 9); t[1] += lift; t[4] += lift; t[7] += lift; const d = (t[3] - t[0]) * (t[8] - t[2]) - (t[6] - t[0]) * (t[5] - t[2]); if (Math.abs(d) > 1e-6) (VBR.tri ||= []).push([...t, d]); }
     add(mk3(kerb, 0, 2), corM, false);
     add(mk3(fil, 0.005, T.asphalt.scale), fm, false);
     add(mk3(ring, 0, T.tiles.scale), tm, false);
@@ -596,18 +605,18 @@ function buildVytBridge() {
   });
   add(at(new THREE.BoxGeometry(1.6, 9, 2 * Wk + 0.5), L + 0.3, 0, Y(L) - 0.45 - 4.5), pierM); // abutment wall under the deck end
   // Stop line on the outbound lane before the western kerb.
-  { const sl = [ribbon(LD - 0.08, 0.02, LD + 0.08, 0.02, 4, 1, L, UC + 4.2), ribbon(LD + 0.15, 0.02, R - 0.2, 0.02, 4, 1, UC + 3.8, UC + 4.2)]; add(mergeGeometries(sl), markM, false); }
-  // overhead sign gantry: lattice posts and truss with two blue lane signs
+  { const sl = [...[-.12, .12].map(o => ribbon(LD + o - .064, 0.02, LD + o + .064, 0.02, 4, 1, L, UC + 4.2)), ribbon(LD + 0.15, 0.02, R - 0.2, 0.02, 4, 1, UC + 3.8, UC + 4.2)]; add(mergeGeometries(sl), markM, false); }
+  // overhead sign gantry: lattice posts and truss with two blue signs, both over the one lane that leaves the bridge here (left of it run the two lanes towards the town)
   { const ug = L - 4, yb = Y(ug), tr = []; for (const s of [-1, 1]) { const vv = s * (R + 0.45); for (const dv of [-0.25, 0.25]) for (const du of [-0.25, 0.25]) tr.push(at(new THREE.BoxGeometry(0.06, 6.6, 0.06), ug + du, vv + dv, yb + 3.3)); for (let y = 0.5; y < 6.5; y += 0.6) { tr.push(at(new THREE.BoxGeometry(0.5, 0.04, 0.04), ug, vv - 0.25, yb + y)); tr.push(at(new THREE.BoxGeometry(0.5, 0.04, 0.04), ug, vv + 0.25, yb + y)); } }
     for (const dy of [5.9, 6.5]) for (const du of [-0.3, 0.3]) tr.push(at(new THREE.BoxGeometry(0.06, 0.06, 2 * R + 1.4), ug + du, 0, yb + dy));
     for (let vv = -R - 0.6; vv < R + 0.6; vv += 0.6) { tr.push(at(new THREE.BoxGeometry(0.6, 0.04, 0.04), ug, vv, yb + 5.9)); tr.push(at(new THREE.BoxGeometry(0.04, 0.62, 0.04).rotateX(0.75), ug + 0.3, vv + 0.3, yb + 6.2)); tr.push(at(new THREE.BoxGeometry(0.04, 0.62, 0.04).rotateX(0.75), ug - 0.3, vv + 0.3, yb + 6.2)); }
     add(mergeGeometries(tr.map(g => g.toNonIndexed())), new THREE.MeshStandardMaterial({ color: 0xb9bcbf, metalness: 0.7, roughness: 0.4 }));
-    const sc = cv(64, 64), sg = sc.getContext('2d'); sg.fillStyle = '#1f5fb8'; sg.fillRect(0, 0, 64, 64); sg.strokeStyle = '#fff'; sg.lineWidth = 3; sg.strokeRect(3, 3, 58, 58); sg.lineWidth = 6; sg.beginPath(); sg.moveTo(32, 54); sg.lineTo(32, 18); sg.moveTo(20, 28); sg.lineTo(32, 14); sg.lineTo(44, 28); sg.stroke();
-    const signM = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.5 }); signM.map.colorSpace = THREE.SRGBColorSpace;
-    for (const vv of [-LD * 1.5, LD * 1.5]) add(at(new THREE.BoxGeometry(0.06, 1.1, 1.1), ug - 0.4, vv, yb + 5.2), signM); }
+    const back = new THREE.MeshStandardMaterial({ color: 0x8d9194, metalness: .5, roughness: .5 }), mid = (LD + R) / 2;
+    for (const e of [-1, 1]) { const sc = cv(128, 128), sg = sc.getContext('2d'); sg.scale(2, 2); sg.fillStyle = '#1f5fb8'; sg.fillRect(0, 0, 64, 64); sg.strokeStyle = '#fff'; sg.lineWidth = 3; sg.strokeRect(3, 3, 58, 58); sg.lineWidth = 6; sg.beginPath(); sg.moveTo(32 - e * 12, 54); sg.lineTo(32 - e * 12, 27); sg.lineTo(32 + e * 15, 27); sg.moveTo(32 + e * 6, 15); sg.lineTo(32 + e * 18, 27); sg.lineTo(32 + e * 6, 39); sg.stroke();
+      const signM = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(sc), roughness: 0.5 }); signM.map.colorSpace = THREE.SRGBColorSpace; add(at(new THREE.BoxGeometry(0.06, 1.1, 1.1), ug - 0.4, mid + e * .75, yb + 5.2), [back, signM, back, back, back, back]); } }
   // walkable deck
-  for (let u = 0; u < UE; u += 4) { const [x0, z0] = W(u, 0), [x1, z1] = W(Math.min(UE, u + 4), 0); bridgeSegs.push({ ax: x0, az: z0, ay: Y(u) + 0.05, bx: x1, bz: z1, by: Y(Math.min(UE, u + 4)) + 0.05, hw: Wk }); }
-  grp.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; }); scene.add(grp);
+  VBR.floor = [UC, R, Wk];
+  grp.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; }); insStatic(grp); scene.add(grp);
 }
 // Aleksotas hill. The arc follows the northern loop of the mapped path.
 const AVP={x:27.8,z:628,r:10.7};
@@ -847,5 +856,5 @@ function buildAleksotasVP(){
     const color=k<.25?3:k<.49?0:k<.74?2:k<1?1:4;
     part(palette[color],new THREE.IcosahedronGeometry(.23+random()*.08,0).scale(1,.84,1).translate(x,y+.17,z));
   }
-  part.finish();scene.add(grp);
+  part.finish();insStatic(grp);scene.add(grp);
 }

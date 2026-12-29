@@ -354,7 +354,7 @@ function buildVytautas() {
   for(const [m,parts] of detailBins)add(mergeGeometries(parts),m,m!==glass);
   grp.position.set(VYC.x, VYC.ter, VYC.z); grp.rotation.y = VYC.a;
   grp.traverse(o => { if (o.geometry) o.geometry.userData.keep = true; });
-  return grp;
+  insStatic(grp); return grp;
 }
 let vytGroupC = null;
 function placeVytautas() {

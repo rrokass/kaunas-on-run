@@ -2,7 +2,8 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,20);
 function assets(){
   const files=fs.readdirSync(__dirname).filter(n=>n.endsWith('.json')||n==='terrain.png')
-    .concat(fs.readdirSync(path.join(__dirname,'packs')).filter(n=>n.endsWith('.json')).map(n=>'packs/'+n));
+    .concat(fs.readdirSync(path.join(__dirname,'packs')).filter(n=>n.endsWith('.json')).map(n=>'packs/'+n))
+    .concat(fs.readdirSync(path.join(__dirname,'sky')).filter(n=>n.endsWith('.webp')).map(n=>'sky/'+n));
   return Object.fromEntries(files.sort().map(f=>[f,hash(fs.readFileSync(path.join(__dirname,f)))]));
 }
 module.exports=function phase2(s){

@@ -11,17 +11,16 @@ let KLEV_ = null; const KLEV = () => KLEV_ ?? (KLEV_ = Hbase(KM.x, KM.z + 12));
 // the museum site, its east lawn and the upper garden terrace, the lower garden terrace, Vienybės aikštė (the square
 // in front of the BLC cube and Donelaičio g. 60) and the top of the steps on V. Putvinskio g.
 const KST = { h: 1 / 6, t: 0.4 };
-const KRECT = [[-80, 37, -67, 30.5, 0], [37, 60, -43, 57, -1], [-94, 60, 30.5, 57, -1], [-94, 62.4, 57, 72, -2], [60, 166, -45, 77, -3.5], [138, 166, -84.4, -43, -3.5], [138, 158, -88, -84.4, -3.5], [138, 164, -96, -88, -2]];
+const KRECT = [[-80, 37, -67, 30.5, 0], [37, 60, -43, 57, -1], [-94, 60, 30.5, 57, -1], [-94, 62.4, 57, 72, -2], [60, 68, -72, -45, -2], [60, 166, -45, 77, -3.5], [138, 166, -84.4, -43, -3.5], [138, 164, -88, -84.4, -3.5], [138, 164, -96, -88, -2]];
 // a flight: steps across a0..a1 (u for ax 'v', v for ax 'u'), its top edge at s on the other axis, descending along d,
 // top level y, n steps; up / lo: depth of the concrete landing above / below (0: the square's own paving covers it)
 const KFL = [
   { ax: 'v', a0: -80, a1: 39.4, s: 30.5, d: 1, y: 0, n: 6, up: 5, lo: 5 },     // museum square -> garden
   { ax: 'v', a0: -94, a1: 60, s: 58, d: 1, y: -1, n: 6, up: 5, lo: 5 },        // upper -> lower garden terrace
   { ax: 'u', a0: -43, a1: 30.5, s: 37, d: 1, y: 0, n: 6, up: 5, lo: 5, cheek: 1 },       // museum -> its east lawn
-  { ax: 'u', a0: -43, a1: 59.2, s: 60, d: 1, y: -1, n: 15, up: 5, lo: 0, cheek: 1 },     // east lawn / garden -> Vienybės aikštė
-  { ax: 'u', a0: 59.2, a1: 77, s: 62.4, d: 1, y: -2, n: 9, up: 5, lo: 0 },     // lower garden -> Vienybės aikštė
-  { ax: 'v', a0: 138, a1: 158, s: -88, d: 1, y: -2, n: 3, up: 3.7, lo: 0, vb: 1 },  // V. Putvinskio g. -> the landing of the curved steps (vienybe.js)
-  { ax: 'v', a0: 158, a1: 164, s: -88, d: 1, y: -2, n: 9, up: 3.7, lo: 0, vb: 1 }];  // V. Putvinskio g. -> the square along B1
+  { ax: 'u', a0: -43, a1: 10, s: 60, d: 1, y: -1, n: 6, up: 5, lo: 0, cheek: 1 },     // east lawn / garden -> the upper terrace of Vienybės aikštė
+  { ax: 'u', a0: 10, a1: 59.2, s: 60, d: 1, y: -1, n: 15, up: 5, lo: 0, cheek: 1 },     // garden -> Vienybės aikštė
+  { ax: 'u', a0: 59.2, a1: 70.4, s: 62.4, d: 1, y: -2, n: 9, up: 5, lo: 0 }];     // lower garden -> Vienybės aikštė
 const kFl = (f, u, v) => [f.ax === 'v' ? u : v, ((f.ax === 'v' ? v : u) - f.s) * f.d]; // [along, distance down the flight]
 // level of the graded plane at a local point, or null outside the levelled site. Under a flight (from 1 m behind its top
 // to 1 m past its foot) the ground sinks 0.5 m below the foot, so the 4 m terrain cells never poke through a tread.
@@ -38,8 +37,9 @@ const kTreeSkip = (x, z) => { if (x < 1540 || x > 1850 || z < -400 || z > -180) 
 const kPaveSkip = (x, z) => { if (x < 1540 || x > 1760 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -42 && u < 39.5 && v > 4 && v < 32.5; };
 const inKaroGarden = (x, z) => { if (x < 1540 || x > 1760 || z < -400 || z > -180) return false; const [u, v] = kmLocal(x, z); return u > -94 && u < 67 && v > -70 && v < 70; };
 // the site (museum, gallery, tower, square) is one level plane; the garden is two lower level terraces with concrete steps
-function kGrade(x, z, h) {
-  if (x < 1500 || x > 1860 || z < -440 || z > -140) return h;
+const kGrade = (x, z, h) => blGrade(x, z, kGrade0(x, z, h)); // the ground beside and under the BLC building: blc.js
+function kGrade0(x, z, h) {
+  if (x < 1500 || x > 1860 || z < -440 || z > -140 || KVN.don.holds(x, z)) return h; // the pavement of K. Donelaicio g. has its own level
   const [u, v] = kmLocal(x, z), l = kLevel(u, v); if (l !== null) return KLEV() + l;
   // outside: ease back to the natural ground from the nearest levelled rectangle
   let best = 1e9, lv = 0;
@@ -51,7 +51,7 @@ function kGrade(x, z, h) {
 function kFloor(x, z) {
   if (x < 1530 || x > 1850 || z < -410 || z > -170) return -1e9; const [u, v] = kmLocal(x, z);
   if (Math.abs(u) < 33 && v > 3.1 && v < 7.2) return KLEV() + 0.45;
-  const vf = vFan(u, v); if (vf !== null) return KLEV() + vf;
+  const vf = vFloor(u, v); if (vf !== null) return KLEV() + vf;
   for (const f of KFL) { const [a, x] = kFl(f, u, v); if (a < f.a0 || a > f.a1) continue; const L = f.n * KST.t;
     if (x > -f.up && x <= 0) return KLEV() + f.y + 0.05;
     if (x > 0 && x <= L) return KLEV() + f.y - KST.h * (Math.floor(x / KST.t) + 1) + 0.05;
@@ -79,6 +79,7 @@ function kLawnCut(g) { // no grass blades through the square, the terrace or the
 }
 let kmGroup = null;
 function animateKaro(t){
+  vAnimate(t);
   if(!kmGroup?.parent||Math.hypot(player.x-KM.x,player.z-KM.z)>180)return;
   kmGroup.userData.fountain(t);
   const fire=kmGroup.userData.fire;
@@ -187,7 +188,7 @@ function buildKaro() {
   const paving = M({ map: T2.paving, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const metal = M({ color: 0x9ca5aa, roughness: 0.42, metalness: 0.55 }), frame = M({ color: 0x3f4447, roughness: 0.5, metalness: 0.4 });
   const iron = M({ color: 0x1f2022, roughness: 0.5, metalness: 0.6 }), bronze = M({ color: 0xe8ead7, map: T2.bronze, roughness: 0.39, metalness: 0.45, emissive:0x101915, emissiveIntensity:.31 });
-  const monu = M({ color: 0xcfc2b6, roughness: 0.72, map: T2.render }), monuDk = M({ color: 0xa39586, roughness: 0.75, map: T2.render }), stone = M({ color: 0xb8b3a8, roughness: 0.8, map: T2.render }), stoneDS = M({ color: 0xb8b3a8, roughness: 0.8, map: T2.render, side: THREE.DoubleSide }), boulder = M({ color: 0x8d8577, roughness: 0.92, flatShading: true });
+  const monu = M({ color: 0xcfc2b6, roughness: 0.72, map: T2.render }), monuDk = M({ color: 0xa39586, roughness: 0.75, map: T2.render }), stone = M({ color: 0xb8b3a8, roughness: 0.8, map: T2.render }), stoneDS = M({ color: 0xb8b3a8, roughness: 0.8, map: T2.render, side: THREE.DoubleSide }), boulder = M({ color: 0x8d8577, roughness: 0.92, flatShading: true, normalMap: rockNormal(), normalScale: new THREE.Vector2(1.1, 1.1) });
   const glass = glassInterior(M({ color: 0x2c3a44, roughness: 0.12, metalness: 0.25, emissive: 0x6a4220, emissiveIntensity: 0.04 + night }), { w: 6, d: 9 });
   facadeMats.push(glass);
 
@@ -550,7 +551,7 @@ function buildKaro() {
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(0, 0.04, 0); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 3) / 6, (p.getZ(i) - 7.2) / 6); part(paving, g.toNonIndexed());
     // the fountain: a ring of granite blocks on a pink step, water, a rock and the bronze figure with the jet
     const ring=(m,r,y,t)=>add(m,new THREE.TorusGeometry(r,t,6,64).rotateX(Math.PI/2).translate(0,y,19));
-    const pool=M({color:0x50736a,roughness:.13,metalness:.27,normalMap:T.waterN,normalScale:new THREE.Vector2(.17,.17)});
+    const ripples=T.waterN.clone();ripples.needsUpdate=true;const pool=M({color:0x3a5c58,roughness:.05,metalness:.12,transparent:true,opacity:.62,normalMap:ripples,normalScale:new THREE.Vector2(.12,.12)}),bed=M({color:0x6d8580,roughness:.8,map:T2.render});
     add(pink,new THREE.CylinderGeometry(4.2,4.24,.12,80).translate(0,.1,19),1.6);
     add(stone,new THREE.CylinderGeometry(3.76,3.8,.14,80).translate(0,.22,19),1.5);
     const profile=[[3,.23],[3.68,.23],[3.68,.53],[3.57,.57],[3.57,.69],[3.7,.73],[3.7,.95],[3,.95],[3,.23]].map(p=>new THREE.Vector2(...p));
@@ -559,8 +560,7 @@ function buildKaro() {
       add(stoneDS,new THREE.LatheGeometry(profile,5,a,.261).translate(0,0,19),1.1);
       if(i%6===0)add(stone,new THREE.BoxGeometry(.83,1,.97).rotateY(a).translate(3.42*Math.sin(a),.67,19+3.42*Math.cos(a)),1.4);
     }
-    add(pool,new THREE.CircleGeometry(3.04,80).rotateX(-Math.PI/2).translate(0,.77,19),3);
-    for(let i=0;i<6;i++)ring(spray,.84+i*.29,.776,.009);
+    add(bed,new THREE.CircleGeometry(3.04,80).rotateX(-Math.PI/2).translate(0,.4,19),3);
     for(let i=0;i<9;i++)add(redBase,new THREE.DodecahedronGeometry(.42,0).scale(1,.62,1).rotateY(i).translate(.48*Math.sin(i),.83+i*.02,19+.48*Math.cos(i)));
     // Bronze bearded figure leaning against a tilted vessel.
     for(const s of [-1,1]){
@@ -577,20 +577,37 @@ function buildKaro() {
     add(bronze,new THREE.ConeGeometry(.22,.31,18).rotateZ(-.3).translate(-.02,2.62,19.07));
     ball(bronze,.46,1.47,19.24,.24,.43,.22,-.46);
     rod(bronze,[.53,1.67,19.24],[.68,1.89,19.24],.13,.21);
-    rod(spray,[0,.78,19.53],[0,5.3,19.53],.046,.012);
-    const drops=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),spray,230);
-    drops.frustumCulled=false;drops.renderOrder=4;grp.add(drops);
-    const transform=new THREE.Matrix4();
+    // The jet: drops on ballistic paths, carried by the wind. The pool is a real wave equation on a 100 x 100 grid: every drop that lands
+    // pushes the surface down where it falls, the rings spread, cross and come back from the granite wall.
+    const N=100,R0=3.04,dx=2*R0/N,cen=19,jet=19.53,Yw=.77,h=new Float32Array(N*N),vel=new Float32Array(N*N),inside=new Uint8Array(N*N),cells=[];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(Math.hypot((i+.5)*dx-R0,(j+.5)*dx-R0)<R0-.01){inside[j*N+i]=1;if(i&&j&&i<N-1&&j<N-1)cells.push(j*N+i);}
+    const NR=46,NA=112,geo=new THREE.BufferGeometry(),P=new Float32Array((NR*NA+1)*3),Q=new Float32Array((NR*NA+1)*3),tuv=new Float32Array((NR*NA+1)*2),ix=[];
+    P[1]=Yw;P[2]=cen;for(let r=0;r<NR;r++)for(let s=0;s<NA;s++){const o=1+r*NA+s,q=R0*(r+1)/NR,b=s/NA*2*Math.PI;P[o*3]=q*Math.cos(b);P[o*3+1]=Yw;P[o*3+2]=cen+q*Math.sin(b);tuv[o*2]=P[o*3]/1.1;tuv[o*2+1]=(P[o*3+2]-cen)/1.1;const n=1+r*NA+(s+1)%NA;if(!r)ix.push(0,n,o);else ix.push(o-NA,n-NA,n,o-NA,n,o);}
+    for(let i=1;i<Q.length;i+=3)Q[i]=1;geo.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('normal',new THREE.BufferAttribute(Q,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('uv',new THREE.BufferAttribute(tuv,2));geo.setIndex(ix);
+    const C=new Float32Array((NR*NA+1)*3).fill(1);geo.setAttribute('color',new THREE.BufferAttribute(C,3).setUsage(THREE.DynamicDrawUsage));pool.vertexColors=true;const surface=new THREE.Mesh(geo,pool);surface.receiveShadow=true;surface.renderOrder=2;grp.add(surface);
+    const push=(x,zz,q,r=1)=>{const ci=(x+R0)/dx-.5,cj=(zz-cen+R0)/dx-.5;for(let j=-r-1;j<=r+1;j++)for(let i=-r-1;i<=r+1;i++){const a=Math.round(ci)+i,b=Math.round(cj)+j;if(a<1||b<1||a>N-2||b>N-2||!inside[b*N+a])continue;const d=Math.hypot(a-ci,b-cj);vel[b*N+a]-=q*Math.exp(-d*d/(r*r*.7));}};
+    const step=()=>{const c2=3400,d=1/60;for(const o of cells){const y=h[o],lap=(inside[o-1]?h[o-1]:y)+(inside[o+1]?h[o+1]:y)+(inside[o-N]?h[o-N]:y)+(inside[o+N]?h[o+N]:y)-4*y;vel[o]=(vel[o]+lap*c2*.115*d)*.9955;}let m=0;for(const o of cells){h[o]+=vel[o]*d;m+=h[o];}m/=cells.length;for(const o of cells)h[o]-=m;};
+    const at=(x,zz)=>{const a=clamp((x+R0)/dx-.5,0,N-1.01),b=clamp((zz-cen+R0)/dx-.5,0,N-1.01),i=a|0,j=b|0,u=a-i,w=b-j,o=j*N+i;return (h[o]*(1-u)+h[o+1]*u)*(1-w)+(h[o+N]*(1-u)+h[o+N+1]*u)*w;};
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(.011,.05,1,12,8,true).translate(0,.5,0),spray);core.position.set(0,Yw,jet);core.renderOrder=3;grp.add(core);
+    const drops=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),spray,760);drops.frustumCulled=false;drops.renderOrder=4;grp.add(drops);
+    const crowns=new THREE.InstancedMesh(new THREE.TorusGeometry(1,.05,4,22).rotateX(Math.PI/2),M({color:0xffffff,transparent:true,opacity:.16,depthWrite:false,roughness:.2}),40);crowns.frustumCulled=false;crowns.renderOrder=4;grp.add(crowns);const ringsOf=Array.from({length:40},()=>[0,-9,0]);let ringN=0;
+    const D=Array.from({length:drops.count},(_,i)=>({v:7.4+2*ih(i,4,3),r:.12+.62*ih(i,4,8)**1.3,a:i*2.39996,s:.007+.014*ih(i,9,3)**2,o:ih(i,3,7)*7,n:-1}));
+    const transform=new THREE.Matrix4(),quat=new THREE.Quaternion(),from=new THREE.Vector3(0,1,0),dir=new THREE.Vector3(),pos=new THREE.Vector3(),size=new THREE.Vector3();let last=-1,debt=0,tick=0;
     grp.userData.fountain=t=>{
-      for(let i=0;i<drops.count;i++){
-        const f=(t*(.43+.08*ih(i,3,7))+i*.618034)%1,a=i*2.39996;
-        const radius=f*f*(.4+1.42*ih(i,4,8)),size=.009+.018*ih(i,9,3);
-        transform.makeScale(size,size*(1+4*Math.abs(f-.5)),size);
-        transform.setPosition(radius*Math.sin(a),.78+f*(1-f)*(14+6*ih(i,4,3)),19.53+radius*Math.cos(a));
-        drops.setMatrixAt(i,transform);
+      const dt=last<0?.02:clamp(t-last,0,.1);last=t;const W=EU.wind.value,power=.9+.07*Math.sin(t*1.7)+.05*Math.sin(t*4.3+1);core.scale.set(1+.12*Math.sin(t*23),4.1*power*power,1+.12*Math.sin(t*19));
+      for(let i=0;i<D.length;i++){
+        const d=D[i],v=d.v*(.96+.04*power),life=2*v/9.81,q=(t+d.o)/life,n=Math.floor(q),s=(q-n)*life,wx=(W.x||0)*(.06+.1*(W.w||0)),wz=(W.y||0)*(.06+.1*(W.w||0));
+        const x=d.r*Math.sin(d.a)*s+wx*s*s,zz=jet+d.r*Math.cos(d.a)*s+wz*s*s,y=Yw+v*s-4.905*s*s,vy=v-9.81*s;
+        if(n!==d.n){if(d.n>=0){const X=d.r*Math.sin(d.a)*life+wx*life*life,Z=jet+d.r*Math.cos(d.a)*life+wz*life*life;push(X,Z,.10+d.s*7,1);if(i%3===0)ringsOf[ringN++%40]=[X,t,Z];}d.n=n;}
+        dir.set(d.r*Math.sin(d.a),vy,d.r*Math.cos(d.a)).normalize();quat.setFromUnitVectors(from,dir);pos.set(x,y,zz);size.set(d.s,d.s*(1.3+Math.abs(vy)*.42),d.s);drops.setMatrixAt(i,transform.compose(pos,quat,size));
       }
       drops.instanceMatrix.needsUpdate=true;
+      for(let i=0;i<40;i++){const [x,t0,zz]=ringsOf[i],e=(t-t0)/.55,g=e>=0&&e<1?.02+.09*e:1e-4;crowns.setMatrixAt(i,transform.makeScale(g,(1-e)*.05+1e-4,g).setPosition(x,Yw+.008+at(x,zz),zz));}crowns.instanceMatrix.needsUpdate=true;
+      debt=Math.min(debt+dt,.06);while(debt>1/60){tick+=1/60;push(.07*Math.sin(tick*31),jet+.07*Math.cos(tick*27),.13*Math.sin(tick*17),2);step();debt-=1/60;}
+      for(let o=1;o<=NR*NA;o++){const x=P[o*3],zz=P[o*3+2],e=.05,a=(at(x-e,zz)-at(x+e,zz))/(2*e),b=(at(x,zz-e)-at(x,zz+e))/(2*e),l=1/Math.hypot(a*2.2,1,b*2.2);P[o*3+1]=Yw+at(x,zz);Q[o*3]=a*2.2*l;Q[o*3+1]=l;Q[o*3+2]=b*2.2*l;const lap=(at(x-.07,zz)+at(x+.07,zz)+at(x,zz-.07)+at(x,zz+.07)-4*at(x,zz))/.0049;C[o*3]=C[o*3+1]=C[o*3+2]=clamp(1-lap*.075,.55,2.2);} // crests focus the light like lensesP[1]=Yw+at(0,cen);
+      geo.attributes.color.needsUpdate=true;geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;ripples.offset.set(t*.021,t*.034);
     };
+    if(window.__W)window.__pool=()=>{let m=0,s=0;for(const o of cells){m=Math.max(m,Math.abs(h[o]));s+=h[o]*h[o];}return [m,Math.sqrt(s/cells.length)];};
     grp.userData.fountain(0);
   }
   // ===== the garden steps: two wide concrete flights with landings, down to the terraces of the garden =====
@@ -668,7 +685,7 @@ function buildKaro() {
       });
       part(M({map:tex(c,true,false)}),new THREE.PlaneGeometry(w,h).translate(-22,y,z));
     }
-    const stones=[boulder,M({color:0x71675e}),M({color:0x98887b}),M({color:0x605e58})];
+    const rn={normalMap:rockNormal(),normalScale:new THREE.Vector2(1.1,1.1)},stones=[boulder,M({color:0x71675e,...rn}),M({color:0x98887b,...rn}),M({color:0x605e58,...rn})];
     box(stone,-24.46,-19.54,-.22,.19,38,42.38,1.3);
     for(let i=0;i<9;i++){
       const r=2.06-.123*i,y=.42+i*.395,depth=1.5-i*.084;

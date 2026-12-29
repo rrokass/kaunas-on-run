@@ -1,7 +1,7 @@
 // --- Town Hall Square: the "White Swan" Town Hall and St Francis Xavier church with the Jesuit college wings ---
 const LM = { th: { x: -14.0, z: 36.4, a: -0.392 }, ch: { x: 7.6, z: 107.1, a: -0.496 } };
 const LSKIP = [[-5.0, 39.8], [-9.5, 38.6], [-1.9, 40.8], [3.8, 44.2], [3.6, 44.2], [4.2, 44.2], [4.4, 44.2], [-2.5, 106.4], [-8.3, 140.4], [14.3, 115.5], [7.0, 107.6], [-30.7, 140.6], [32.3, 129.0], [-1.8, 107.6], [13.2, 114.8], [1.7, 142.7], [18.9, 236.0], [151.1, -2.7], [183.8, 0.2], [200.7, -9.6], [145.9, -5.0], [195.7, 14.1]];
-const landmarkSkip = (x, z) => LSKIP.some(p => Math.hypot(p[0] - x, p[1] - z) < 5) || inCathedral(x, z) || inReda(x, z);
+const landmarkSkip = (x, z) => LSKIP.some(p => Math.hypot(p[0] - x, p[1] - z) < 5) || mgSkip(x, z) || inCathedral(x, z) || inReda(x, z);
 const WINGS = [[-49.7, 180.6, -34.9, 149.2, -32.6, 150.2, -31.1, 147.0, -33.3, 146.0, -15.2, 107.6, -7.7, 110.7, -4.1, 103.0, -20.0, 96.0, -59.1, 176.1],
   [49.5, 141.0, 55.2, 129.3, 18.4, 113.0, 14.9, 120.8, 13.3, 124.2, 18.0, 126.3, 39.5, 136.4]];
 const LB = 2; // every facade texture starts this far below the ground line
@@ -71,9 +71,9 @@ function townFlag(grp,city,iron,brass){
   lmAdd(grp,new THREE.BoxGeometry(1.08,.079,.087).translate(x-.51,y,z),iron);
   lmAdd(grp,new THREE.TorusGeometry(.164,.026,8,32).translate(x-.195,y+.178,z),iron);
   for(const h of [1.81,3.12])lmAdd(grp,new THREE.CylinderGeometry(.051,.051,.07,12).translate(x,y+h,z),brass);
-  flyingFlag(grp,city,x,y+2.46,z,1,city ? .43 : 0);
+  flyingFlag(grp,city,x,y+2.46,z,1,city ? .43 : 0,null,{wall:true});
 }
-function flyingFlag(grp,city,x,y,z,scale,phase,canvas){
+function flyingFlag(grp,city,x,y,z,scale,phase,canvas,{wall=false,mount=null}={}){ // wall: a pole on a facade keeps its cloth on the open side; mount: frame of a slanting pole
   let map;
   if(canvas)map=tex(canvas,true,false);
   else if(city){
@@ -91,19 +91,37 @@ function flyingFlag(grp,city,x,y,z,scale,phase,canvas){
   geo.attributes.position.setUsage(THREE.DynamicDrawUsage);
   geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
   geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(.74,-.45,-.75),2.65);
-  const m=new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.92,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16});
+  const m=new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.92,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16});m.userData.noNoise=true;
   const flag=lmAdd(grp,geo,m);
   flag.position.set(x,y,z);
   flag.scale.setScalar(scale);
-  townFlags.push({geo,grp,width:city?1.98:2.2,phase});
+  if(mount){flag.rotation.y=Math.PI;flag.applyMatrix4(mount);}
+  townFlags.push({geo,flag,width:city?1.98:2.2,phase,wall:wall||!!mount});
   waveTownFlags(0);
+  return flag;
 }
-function waveTownFlags(t){
-  if(!townFlags.length)return;
-  const gust=.56+.25*Math.sin(t*1.14)+.13*Math.sin(t*2.39+.6);
-  for(const {geo,grp,width,phase} of townFlags){
-    const site=grp.userData.flagSite || (grp===jGroup?JG:grp===casGroup?CAS:LM.th);
-    if(t&&(!grp.parent||Math.hypot(camera.position.x-site.x,camera.position.z-site.z)>420))continue;
+let flagTick=0;
+const FLAG_FAR=1600, FLAG_LEAD=Math.PI/2-.62; // the cloth is built along (sin .62, -cos .62)
+function flagShown(o){for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true;}return false;}
+function waveTownFlags(t){ // every flag asks for the wind where it stands, the same field that moves trees and grass
+  flagTick++;
+  for(let k=0;k<townFlags.length;k++){
+    const F=townFlags[k],{geo,flag,width,phase,wall}=F;
+    if(!t&&F.set)continue;
+    let gust=.6;
+    if(t){
+      if(!flagShown(flag))continue;
+      const e=flag.matrixWorld.elements,far=Math.hypot(camera.position.x-e[12],camera.position.y-e[13],camera.position.z-e[14]);
+      if(far>FLAG_FAR||far>260&&(flagTick+k)%(far>700?4:2))continue; // far cloth moves on every second or fourth frame
+      const W=EU.wind.value;
+      gust=clamp(.38+.55*windAt(e[12],e[14])+.35*(W.z-.35)+.1*Math.sin(t*1.14+phase)+.07*Math.sin(t*2.39+phase*2),.16,1);
+      if(!wall){ // turn the cloth down the wind; the pole's group may itself be turned
+        const p=flag.parent.matrixWorld.elements,x=W.x*p[0]+W.y*p[2],z=W.x*p[8]+W.y*p[10];
+        flag.rotation.y=Math.atan2(-z,x)-FLAG_LEAD+.16*Math.sin(t*.31+phase)+.07*Math.sin(t*.83+phase*1.7);
+        flag.updateMatrix();
+      }
+    }
+    F.set=true;
     const pos=geo.attributes.position;
     // Integrate equal-length cloth strips from the fixed hoist to the free edge.
     for(let j=0;j<=12;j++){
@@ -359,7 +377,8 @@ function buildTownHall(){
   // Octagonal gallery, four clock faces and the smaller open lantern.
   rotuseDial=tex(cv(512),true,false);
   updateRotuseClock(+$('hour').value);
-  const dial=mat(0xffffff,.5,.08,{map:rotuseDial});
+  const dial=mat(0xffffff,.36,.19,{map:rotuseDial,emissiveMap:rotuseDial,emissive:0xffe7b0,emissiveIntensity:.065});
+  (window.__glow||=[]).push(dial);
   function oct(m,r,y,h,top=r){
     add(m,new THREE.CylinderGeometry(top,r,h,8,1,false,pi/8).translate(tx,y+h/2,0));
   }
@@ -387,6 +406,7 @@ function buildTownHall(){
           if(tier===1){
             add(dial,f(new THREE.CircleGeometry(.723,64).translate(0,hi-1.82,.15)));
             ring(f,brass,0,hi-1.82,.152,.737,.049);
+            if(quality.arch>1)ring(f,brass,0,hi-1.82,.16,.683,.009);
             ring(f,trim,0,hi-1.82,.1,.837,.085);
           }else{
             box(f,trim,0,hi-2.67,.07,1.41,1.71,.17);

@@ -4,7 +4,7 @@
 // rooms are dim, at night some of them are lit. Painted facades: only the dark glossy texels (the painted glass) open up.
 var GLASS_U = { gNight: { value: 0 } };
 function glassInterior(m, o = {}) {
-  const U = { gRoom: { value: new THREE.Vector4(o.w || 4.2, o.d || 5.5, 0, 0) }, gHall: { value: o.hall ? 1 : 0 } };
+  const U = { gRoom: { value: new THREE.Vector4(o.w || 4.2, o.d || 5.5, o.tint || 0, 0) }, gHall: { value: o.hall ? 1 : 0 } };
   m.userData.gU = U; m.userData.paintedGlass=!!o.paint;
   const paint = !!o.paint, prev = m.onBeforeCompile,
     prevKey = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey() : '';
@@ -63,10 +63,10 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
         c*=.53+.47*smoothstep(.01,.08,min(v,1.-v));
       }
       float lit = gHall > 0.5 ? 0.8 : step(0.38, fract(id * 3.7)), day = 1.0 - gNight;
-      vec3 L = c * (gHall > 0.5 ? 0.36 : 0.53) * day + c * vec3(1.0, 0.78, 0.5) * lit * gNight * 1.3;
+      vec3 L = c * (gHall > 0.5 ? 0.36 : 0.53) * day * (1.0 - gRoom.z) + c * vec3(1.0, 0.78, 0.5) * lit * gNight * 1.3;
       float through = 1.0 - 0.88 * pow(1.0 - clamp(rd.z,0.0,1.0),5.0);
       totalEmissiveRadiance += L * through * gM;
-      diffuseColor.rgb *= 1.0 - 0.6 * gM;
+      diffuseColor.rgb *= 1.0 - 0.6 * gM * (1.0 - gRoom.z); // tinted office panes (gRoom.z) hide the room by day and mirror the sky
     }
   }`);
   };

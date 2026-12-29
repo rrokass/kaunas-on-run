@@ -82,24 +82,31 @@ function sobBlocked(x, z, r) {
 
 // ---- painted plaster: albedo, height and roughness drawn once in metres ----
 function normalRect(hc, k) { // height canvas -> normal map, any size, wrapping
-  const W = hc.width, Hh = hc.height, src = hc.getContext('2d').getImageData(0, 0, W, Hh).data, c = cv(W, Hh), g = c.getContext('2d'), im = g.createImageData(W, Hh), d = im.data;
-  const hv = (x, y) => src[(((y + Hh) % Hh) * W + ((x + W) % W)) * 4] / 255;
-  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) { const dx = (hv(x + 1, y) - hv(x - 1, y)) * k, dy = (hv(x, y + 1) - hv(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), o = (y * W + x) * 4; d[o] = (-dx / l * 0.5 + 0.5) * 255; d[o + 1] = (dy / l * 0.5 + 0.5) * 255; d[o + 2] = (1 / l * 0.5 + 0.5) * 255; d[o + 3] = 255; }
+  const W = hc.width, Hh = hc.height, src = hc.getContext('2d').getImageData(0, 0, W, Hh).data, c = cv(W, Hh), g = c.getContext('2d'), im = g.createImageData(W, Hh), d = im.data, q = k / 255;
+  for (let y = 0, o = 0; y < Hh; y++) { const r = y * W, u = (y ? y - 1 : Hh - 1) * W, b = (y < Hh - 1 ? y + 1 : 0) * W; for (let x = 0; x < W; x++, o += 4) { const dx = (src[(r + (x < W - 1 ? x + 1 : 0)) * 4] - src[(r + (x ? x - 1 : W - 1)) * 4]) * q, dy = (src[(b + x) * 4] - src[(u + x) * 4]) * q, l = 127.5 / Math.sqrt(dx * dx + dy * dy + 1); d[o] = 127.5 - dx * l; d[o + 1] = 127.5 + dy * l; d[o + 2] = 127.5 + l; d[o + 3] = 255; } }
   g.putImageData(im, 0, 0); return c;
 }
+// Builders that work beside the game (jobStep) get their canvases at once and the painting is done after them, one piece in every picture.
+const PAINT = { lazy: false, q: [], slow: [] };
+function jobStep(it, name) { const t0 = performance.now(); try { if (PAINT.q.length) { PAINT.q.shift()(); return { done: false }; } PAINT.lazy = true; return it.next(); } finally { PAINT.lazy = false; if (window.__W && performance.now() - t0 > 14) PAINT.slow.push([name, PAINT.q.length, Math.round(performance.now() - t0)]); } }
+const paintLater = f => { if (!SLICE.on) return f(); const p = PAINT.lazy; PAINT.lazy = true; try { return f(); } finally { PAINT.lazy = p; } }; // inside a block that is built beside the game
+if (window.__W) window.__paint = () => PAINT;
+const GREY = Array.from({ length: 256 }, (_, i) => 'rgb(' + i + ',' + i + ',' + i + ')'), greyOf = v => GREY[v < 0 ? 0 : v > 255 ? 255 : Math.round(v)] || GREY[0]; let paintDirt = null;
 // t = [colour, height 0-255, roughness 0-255]
 function paintSet(wM, hM, ppm, draw, k = 3) {
   const W = Math.round(wM * ppm), Hh = Math.round(hM * ppm), out = {};
+  const jobs = [];
   for (const mode of ['a', 'h', 'r']) {
-    const c = cv(W, Hh), g = c.getContext('2d', { willReadFrequently: mode === 'h' }); g.setTransform(ppm, 0, 0, -ppm, 0, Hh);
-    const F = t => mode === 'a' ? t[0] : `rgb(${mode === 'h' ? t[1] : t[2]},${mode === 'h' ? t[1] : t[2]},${mode === 'h' ? t[1] : t[2]})`;
-    draw(g, F, mode); out[mode] = c;
+    const c = out[mode] = cv(W, Hh); jobs.push(() => { const g = c.getContext('2d', { willReadFrequently: mode === 'h' }); g.setTransform(ppm, 0, 0, -ppm, 0, Hh);
+    const F = mode === 'a' ? t => t[0] : mode === 'h' ? t => greyOf(t[1]) : t => greyOf(t[2]);
+    draw(g, F, mode); });
   }
-  const g = out.a.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.18; g.globalCompositeOperation = 'multiply';
-  g.drawImage(field(256, (u, v, x, y) => { const n = 200 + fbm(u * 8, v * 8, 8, 4, 41) * 55; return [n, n, n - 4]; }), 0, 0, W, Hh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  return { a: out.a, n: normalRect(out.h, k), r: out.r, h: out.h };
+  jobs.push(() => { const g = out.a.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.18; g.globalCompositeOperation = 'multiply';
+  g.drawImage(paintDirt ||= field(256, (u, v, x, y) => { const n = 200 + fbm(u * 8, v * 8, 8, 4, 41) * 55; return [n, n, n - 4]; }), 0, 0, W, Hh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
+  if (!PAINT.lazy) { for (const f of jobs) f(); return { a: out.a, n: normalRect(out.h, k), r: out.r, h: out.h }; }
+  const n = cv(W, Hh); jobs.push(() => { n.getContext('2d').drawImage(normalRect(out.h, k), 0, 0); for (const c of [out.a, n, out.r, out.h]) for (const t of c.paints || []) t.needsUpdate = true; }); PAINT.q.push(...jobs); return { a: out.a, n, r: out.r, h: out.h };
 }
-function setTex(s, rx = 1, ry = 1) { const f = (c, srgb) => { const t = tex(c, srgb); t.repeat.set(rx, ry); return t; }; return { map: f(s.a, true), normal: f(s.n, false), rough: f(s.r, false), height: s.h ? f(s.h, false) : null }; }
+function setTex(s, rx = 1, ry = 1) { const f = (c, srgb) => { const t = tex(c, srgb); if (PAINT.lazy) (c.paints ||= []).push(t); t.repeat.set(rx, ry); return t; }; return { map: f(s.a, true), normal: f(s.n, false), rough: f(s.r, false), height: s.h ? f(s.h, false) : null }; }
 const PLS = ['#efece4', 150, 205], RAI = ['#f7f5ef', 205, 195], DEEP = ['#d8d3c8', 95, 215], GLS = ['#29323a', 35, 40], FRM = ['#f9f7f2', 220, 185], LAT = ['#b9b3a7', 80, 225], DARK = ['#62676c', 120, 170];
 function archP(g, xc, y0, w, h) { g.beginPath(); g.moveTo(xc - w / 2, y0); g.lineTo(xc - w / 2, y0 + h - w / 2); g.arc(xc, y0 + h - w / 2, w / 2, Math.PI, 0, true); g.lineTo(xc + w / 2, y0); g.closePath(); }
 function lattice(g, F, x, y, w, h) { g.fillStyle = F(RAI); g.fillRect(x - 0.12, y - 0.12, w + 0.24, h + 0.24); g.fillStyle = F(LAT); g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = F(RAI); g.lineWidth = 0.07; for (let t = -h; t < w + h; t += 0.32) { g.beginPath(); g.moveTo(x + t, y); g.lineTo(x + t + h, y + h); g.moveTo(x + t, y + h); g.lineTo(x + t + h, y); g.stroke(); } g.restore(); }
@@ -594,7 +601,7 @@ function buildSoboras() {
   return grp;
 }
 function placeSoboras() {
-  if (!sobGroup) sobGroup = buildSoboras();
+  if (!sobGroup) { sobGroup = buildSoboras(); sobGroup.userData.noNoise = true; }
   TGT.add(sobGroup);
   for (const [x, z] of sobGroup.userData.seats) {
     const ring = [];

@@ -29,6 +29,11 @@ function groundMesh(n, mat, yOff = 0) {
     });
   }else for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d = c2 + 1; idx.push(a, c2, b, b, c2, d); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  if (!yOff) { // the skirt must not tilt the light on the chunk edge: take edge normals from the terrain itself, equal on both sides of a border
+    const N = geo.attributes.normal, e = 4, fix = (p, x, z) => { const nx = H(x - e, z) - H(x + e, z), nz2 = H(x, z - e) - H(x, z + e), l = Math.hypot(nx, 2 * e, nz2); N.setXYZ(p, nx / l, 2 * e / l, nz2 / l); };
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) if (!i || !j || i === n || j === nz) fix(j * (n + 1) + i, G.x0 + i * G.w / n, G.z0 + j * G.d / nz);
+    for (let p = count; p < len; p++) fix(p, pos[p * 3], pos[p * 3 + 2]);
+  }
   const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; return m;
 }
 function buildGround(lite) { // one 500 m chunk of painted, draped terrain
@@ -46,7 +51,7 @@ function buildGround(lite) { // one 500 m chunk of painted, draped terrain
   greenAt = (x, z) => { const i = Math.floor((x - gx0) / 4), j = Math.floor((z - gz0) / 4); return i >= 0 && j >= 0 && i < gw && j < gw && gd[(j * gw + i) * 4] > 100; };
   if (!T.groundN1) { T.groundN1 = T.groundN.clone(); T.groundN1.channel = 1; T.groundN1.needsUpdate = true; }
   const mat = new THREE.MeshStandardMaterial({ map: tex(c, true, false), roughnessMap: tex(rc, false, false), normalMap: T.groundN1, normalScale: new THREE.Vector2(0.8, 0.8), metalness: 0 });
-  const gmask = lite ? null : grassMask(lite); if (gmask) { CK.mask=gmask; grassGround(mat, gmask); }
+  const gmask = lite ? null : grassMask(lite); if (gmask) { CK.mask=gmask; grassGround(mat, gmask); } noMirror(mat);
   mat.userData.own = true; TGT.add(groundMesh(lite ? 25 : 60, mat));
 }
 function buildFarGround(ov, mr) { // whole-city landscape under the streamed chunks, seen from the air
@@ -56,7 +61,7 @@ function buildFarGround(ov, mr) { // whole-city landscape under the streamed chu
   g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#55575a';
   for (const [l, k, w] of mr.roads) { if (k > 3) continue; g.lineWidth = Math.max(w, 6); g.beginPath(); g.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) g.lineTo(l[i], l[i + 1]); g.stroke(); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.3; g.globalCompositeOperation = 'overlay'; g.drawImage(field(512, (u, v) => { const n = fbm(u * 10, v * 10, 10, 5, 4) * 255; return [n, n, n]; }), 0, 0, PX, PZ);
-  const fm = new THREE.MeshStandardMaterial({ map: tex(c, true, false), roughness: 0.95, metalness: 0 });
+  const fm = new THREE.MeshStandardMaterial({ map: tex(c, true, false), roughness: 0.95, metalness: 0 }); noMirror(fm);
   fm.onBeforeCompile = sh => { // coarse 40 m landscape: hidden wherever a detailed chunk is loaded, so it never shows through cuttings and banks
     sh.uniforms.uLoaded = { value: FARMASK.tex };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
@@ -64,12 +69,12 @@ function buildFarGround(ov, mr) { // whole-city landscape under the streamed chu
   };
   fm.customProgramCacheKey = () => 'farground';
   const m = groundMesh(Math.round(G.w / 40), fm, -1.4); scene.add(m);
-  const far = new THREE.Mesh(new THREE.RingGeometry(Math.hypot(G.w, G.d) / 2 - 200, 40000, 64, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5d6a45, roughness: 1 }));
+  const far = new THREE.Mesh(new THREE.RingGeometry(Math.hypot(G.w, G.d) / 2 - 200, 40000, 64, 1).rotateX(-Math.PI / 2), noMirror(new THREE.MeshStandardMaterial({ color: 0x5d6a45, roughness: 1 })));
   far.position.set((G.x0 + G.x1) / 2, 40, (G.z0 + G.z1) / 2); scene.add(far);
 }
 
-const FARMASK = { n: new Int16Array(160 * 160), d: new Uint8Array(160 * 160 * 4), tex: null };
+const FARMASK = { d: new Uint8Array(160 * 160 * 4), tex: null };
 FARMASK.tex = new THREE.DataTexture(FARMASK.d, 160, 160); FARMASK.tex.magFilter = FARMASK.tex.minFilter = THREE.NearestFilter; FARMASK.tex.needsUpdate = true;
-function farMask(cx, cz, on) { // count detailed chunks per streamed cell; the far landscape is cut away under them
-  const i = cx + 80, j = cz + 80; if (i < 0 || j < 0 || i > 159 || j > 159) return; const o = j * 160 + i; FARMASK.n[o] = Math.max(0, FARMASK.n[o] + (on ? 1 : -1)); FARMASK.d[o * 4] = FARMASK.n[o] > 0 ? 255 : 0; FARMASK.tex.needsUpdate = true;
+function farMask(cx, cz, on) { // is a detailed chunk standing here? The far landscape is cut away under it. Yes or no, never a count: a block that was replaced by a finer one was counted twice, and left a white hole behind for good
+  const i = cx + 80, j = cz + 80; if (i < 0 || j < 0 || i > 159 || j > 159) return; FARMASK.d[(j * 160 + i) * 4] = on ? 255 : 0; FARMASK.tex.needsUpdate = true;
 }
