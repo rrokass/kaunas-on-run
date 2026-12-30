@@ -49,7 +49,9 @@ function lineUp() {
   B.createRenderPipeline = function (ro, p) { if (ro.scene === scene && ro.material.userData.own) for (const q of [ro.pipeline, ro.pipeline.vertexProgram, ro.pipeline.fragmentProgram]) q.usedTimes++; /* the shaders of the ground are kept for good, also while no such tile is near */ return pipe.call(this, ro, p === null && ro.scene === scene ? [] : p); };
   B.draw = function (ro, info) { const P = this.get(ro.pipeline); if (P.pipeline === undefined && ro.scene === scene) return WARM.late = (WARM.late || 0) + 1; return draw.call(this, ro, info); };
   const make = device.createRenderPipelineAsync.bind(device), Q = []; let busy = 0; WARM.line = 0;
-  const next = () => { while (busy < WARM.lanes && Q.length) { const [d, ok, no] = Q.shift(); busy++; make(d).then(ok, no).finally(() => { busy--; WARM.line--; next(); }); } };
+  // now and then a compiler reports a false "out of memory" for one pipeline: without a second try that object stayed invisible for good
+  const again = (d, n) => make(d).catch(async e => { if (!n || graphicsLost.on) throw e; WARM.again = (WARM.again | 0) + 1; await new Promise(r => setTimeout(r, 250)); return again(d, n - 1); });
+  const next = () => { while (busy < WARM.lanes && Q.length) { const [d, ok, no] = Q.shift(); busy++; again(d, 3).then(ok, no).finally(() => { busy--; WARM.line--; next(); }); } };
   device.createRenderPipelineAsync = plan => { WARM.line++; WARM.made = (WARM.made | 0) + 1; return new Promise((ok, no) => { Q.push([copyPlan(plan), ok, no]); next(); }); };
 }
 // WebGPU: before a pipeline can be made, three.js writes the text of its shader, 5 to 40 ms for every new kind of object, on the spot. A street with ten new kinds stopped the picture for 0.1 to 0.25 s.
