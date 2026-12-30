@@ -15,7 +15,7 @@ class GroundField { // heights, lawn density, wildness and woodland around the w
       const o = (j * N + i) * 4, oi = i + this.di, oj = j + this.dj; if (!this.full && oi >= 0 && oj >= 0 && oi < N && oj < N) { const s = (oj * N + oi) * 4; K[o] = K0[s]; K[o + 1] = K0[s + 1]; K[o + 2] = K0[s + 2]; K[o + 3] = K0[s + 3]; }
       else { const x = this.tx + ((i + .5) / N - .5) * A, z = this.tz + ((j + .5) / N - .5) * A, q = groundCover(x, z); K[o] = mpLawnY(x, z); K[o + 1] = q[0]; K[o + 2] = q[1]; K[o + 3] = q[2]; made++; }
       d[o] = h16(K[o] - this.b); d[o + 1] = h16(K[o + 1]); d[o + 2] = h16(K[o + 2]); d[o + 3] = h16(K[o + 3]); }
-    this.row = j; if (j < N) return; this.known = K; this.next = K0; this.tex.image.data.set(d); this.tex.needsUpdate = true; this.c.value.set(this.tx, this.tz, this.b); this.cx = this.tx; this.cz = this.tz; this.row = -1; } }
+    this.row = j; if (j < N) return; this.known = K; this.next = K0; { let m = 1e9; for (let b = 0, o = 1; b < N; b++) for (let a = 0; a < N; a++, o += 4) if (K[o] > .1) { const u = a - N / 2 + .5, v = b - N / 2 + .5, q = u * u + v * v; if (q < m) m = q; } this.lawn = Math.sqrt(m) * cell; } this.tex.image.data.set(d); this.tex.needsUpdate = true; this.c.value.set(this.tx, this.tz, this.b); this.cx = this.tx; this.cz = this.tz; this.row = -1; } }
 const _gc = [0, 0, 0];
 function groundCover(x, z) { _gc[0] = lawnAt(x, z); _gc[1] = _gc[2] = 0; if (_gc[0]) { const q = chunks.get(Math.floor(x / CH) + '_' + Math.floor(z / CH)).grass, o = Math.floor(z - q.z0) * q.w + Math.floor(x - q.x0); _gc[1] = q.wild[o] / 255; _gc[2] = q.wood[o] / 255; } return _gc; }
 const fieldGLSL = `attribute vec4 aP;uniform vec2 uCam;uniform vec3 uField;uniform float uA,uSpan,uR0,uR1;uniform sampler2D uHM;uniform vec4 uFoot,uSeason;uniform vec4 uTrail[8];varying vec3 vGC;varying vec2 vUv2;
@@ -137,5 +137,5 @@ function buildGrassBlades() {
 function updateGrass(t, dt = .016) {
   if (!GRASS.rings) return; const p = camera.position, alt = p.y - H(p.x, p.z), S = VEG.stats; S.grass = 0; S.grassTris = 0; updateTrail(dt);
   if (!(VEG.ground.visible = alt < 80)) return; const dirty = GRASS.dirty; GRASS.dirty = false; for (const f of FIELDS) f.update(p.x, p.z, dirty);
-  for (const q of GRASS.rings) { q.U.cam.value.set(p.x, p.z); q.o.visible = alt < q.r1 * .9; if (q.o.visible) { S.grass += q.N; S.grassTris += q.N * q.tris; } }
+  for (const q of GRASS.rings) { q.U.cam.value.set(p.x, p.z); const f = q.U.f; q.o.visible = alt < q.r1 * .9 && (!FAR_ON || !(f.lawn - Math.hypot(p.x - f.cx, p.z - f.cz) > q.r1 + 2)); if (q.o.visible) { S.grass += q.N; S.grassTris += q.N * q.tris; } }
 }

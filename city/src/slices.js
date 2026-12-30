@@ -2,6 +2,7 @@
 // While a block is replaced by a finer or a coarser one, the old one stays in view until the new one is ready.
 const DESK = () => !!(MT.job || BL.job || MDB.job || ST.job || NSG.jobs.length); // those paint for themselves
 const SLICE = { job: null, ms: 0, max: 0, slow: [] };
+const TRIMMED = new Map(); // the mapped lines of a block after all the cutting: the same for every level of detail
 // (called once per picture)
 function idleWork() { dsWarm(.6); }
 function runSteps(it) { let r; do r = it.next(); while (!r.done); return r.value; }
@@ -13,9 +14,9 @@ function sliceHold(C) { C.late = []; const add = C.group.add; C.group.add = func
 function sliceLate(C) { delete C.group.add; for (const q of C.late) C.group.add(q); delete C.late; }
 function sliceStart(key, it, old, near) { SLICE.job = { key, it, old, near, st: [null, {}, false, scene, G] }; if (old) unloadBook(old, true); }
 function sliceWork(ms) {
-  if (ms < 1e8 && PAINT.q.length && !DESK()) { PAINT.q.shift()(); return false; }
-  const J = SLICE.job, t0 = performance.now(), keep = [CK, D, LITE, G]; let r, a = t0, b; [CK, D, LITE, TGT, G] = J.st;
-  SLICE.on = ms < 1e8; try { do { r = J.it.next(); b = performance.now(); if (window.__W && b - a > 8) SLICE.slow.push([J.key, CK?.level, J.n | 0, Math.round(b - a)]); J.n = (J.n | 0) + 1; a = b; } while (!r.done && b - t0 < ms); J.st = [CK, D, LITE, TGT, G]; if (r.done) { SLICE.job = null; if (J.old) unloadBody(J.old, true); } } catch (e) { SLICE.job = null; throw e; } finally { SLICE.on = false; [CK, D, LITE, G] = keep; TGT = scene; }
+  if (ms < 1e8 && PAINT.q.length && !DESK() && paintStep()) return false;
+  const J = SLICE.job, t0 = performance.now(), keep = [CK, D, LITE, G]; let r, a = t0, b; const had = PAINT.q.length; [CK, D, LITE, TGT, G] = J.st;
+  SLICE.on = ms < 1e8; try { do { r = J.it.next(); b = performance.now(); if (window.__W && b - a > 8) SLICE.slow.push([J.key, CK?.level, J.n | 0, Math.round(b - a)]); J.n = (J.n | 0) + 1; a = b; } while (!r.done && r.value !== 'wait' && b - t0 < ms); for (let i = had; i < PAINT.q.length; i++) PAINT.q[i].slice = true; if (r.value === 'wait' && (J.hold = (J.hold | 0) + 1) % 3 === 0) paintStep(f => f.slice); J.st = [CK, D, LITE, TGT, G]; if (r.done) { SLICE.job = null; if (J.old) unloadBody(J.old, true); } } catch (e) { SLICE.job = null; throw e; } finally { SLICE.on = false; [CK, D, LITE, G] = keep; TGT = scene; }
   return !!r.done;
 }
 if (window.__W) window.__slice = () => SLICE;

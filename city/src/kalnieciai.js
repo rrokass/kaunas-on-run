@@ -18,8 +18,8 @@ const kpAt = (x, z) => { if (!kpBox(x, z, -1)) return 0; if (!KPM.m) kpRaster();
 const kpZone = (x, z) => { const v = kpAt(x, z); return v > 0 && v < 16; };
 function kpGrade(x, z, h) { const [a, b, r, t] = KP.hill, d = Math.hypot(x - a, (z - b) * 1.12) / r; if (d < 1) { const c = Math.cos(d * Math.PI / 2); h += t * c * c * (1.25 - .25 * c); } { const u = (x - 4133.9) * .944 + (z + 3149.1) * .33, v = -(x - 4133.9) * .33 + (z + 3149.1) * .944, q = Math.hypot(Math.max(0, -8.6 - u, u - 11.2), Math.max(0, -3.6 - v, v - 10.8)); if (q < 5) { const k = 1 - q / 5, e = k * k * (3 - 2 * k); h += (76.52 - h) * e; } } return mcdGrade(x, z, h); }
 const KP_DROP = new Set([9, 10, 13, 14, 15, 16]); // mapped sand and court areas: this model has its own surfaces
-function kpTrim(data, key) {
-  data = trimWays(data, key, (x, z, m) => kpBox(x, z, (m || 0) - 120), (x, z) => kpZone(x, z) || mcdZone(x, z), null, [3690, 4506, -3206, -2500]); const [i, j] = key.split('_').map(Number); if ((i + 1) * CH < KP.x0 || i * CH > KP.x1 || (j + 1) * CH < KP.z0 || j * CH > KP.z1 + 50) return data;
+function* kpTrim(data, key) {
+  data = yield* trimWays(data, key, (x, z, m) => kpBox(x, z, (m || 0) - 120), (x, z) => kpZone(x, z) || mcdZone(x, z), null, [3690, 4506, -3206, -2500]); const [i, j] = key.split('_').map(Number); if ((i + 1) * CH < KP.x0 || i * CH > KP.x1 || (j + 1) * CH < KP.z0 || j * CH > KP.z1 + 50) return data;
   const mid = pg => { const r = typeof pg[0] === 'number' ? pg : pg[0]; let x = 0, z = 0; for (let p = 0; p < r.length; p += 2) { x += r[p]; z += r[p + 1]; } const n = r.length * 5; return [x / n, z / n]; };
   return { ...data, a: data.a.filter(([pg, k]) => { const c = mid(pg); return !(KP_DROP.has(k) && kpZone(...c) || mcdZone(...c) && k !== 18); }), t: data.t.filter((v, p) => { const q = p - p % 2; return !kpZone(data.t[q] / 10, data.t[q + 1] / 10) && !mcdZone(data.t[q] / 10, data.t[q + 1] / 10); }) }; }
 const kpTreeSkip = (x, z) => kpZone(x, z) || mcdZone(x, z, 1);

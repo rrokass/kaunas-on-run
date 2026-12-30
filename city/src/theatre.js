@@ -42,7 +42,7 @@ function mtLamps() { // the front is lit from below at night; runs after the ord
 }
 const mtName = (x, z) => { const X = x - MT.x, Z = z - MT.z; return Math.abs(X) < 40 && Z > -20 && Z < 60 ? 'Kauno muzikinis teatras' : ''; };
 function mtAnimate(t, dt) {
-  if (MT.job) mtWork(MT.pend ? 60 : 6); if (!MT.done) return;
+  if (MT.job && myTurn(MT.pend)) mtWork(MT.pend ? 60 : 6); if (!MT.done) return;
   if (!MT.group || !MT.group.parent) return; const X = player.x - MT.x, Z = player.z - MT.z, d = Math.hypot(X, Z - 25), y = player.feet - MT.base; if (MT.inner) MT.inner.visible = d < 130;
   if (d > 90) return; const hall = Math.abs(X) < 11 && Z > 12.2 && Z < 50; MT.open ??= 0; MT.hall = hall ? (MT.hall || 0) + dt : 0; const want = hall && MT.hall > 2.5 ? 1 : 0; MT.open += clamp(want - MT.open, -dt / 4, dt / 6); const e = MT.open * MT.open * (3 - 2 * MT.open);
   for (const [m, x0, s] of MT.anim) { m.scale.x = 1 - .8 * e; m.position.x = x0; m.scale.z = 1 + 1.2 * e; }

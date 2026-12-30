@@ -45,16 +45,30 @@ async function warmSlowly(step, size = 10) {
 // WebGPU: every pipeline of the city is made in the background, four side by side (one takes 0.2 to 0.5 s). Made on the spot, one after another without a pause, they lost the device with a false "out of memory".
 const copyPlan = v => { if (!v || typeof v !== 'object' || v instanceof GPUShaderModule || v instanceof GPUPipelineLayout) return v; if (Array.isArray(v)) return v.map(copyPlan); const o = {}; for (const k in v) if (v[k] !== undefined && v[k] !== null) o[k] = copyPlan(v[k]); return o; }; // three.js uses the same description object again
 function lineUp() {
-  if (WARM.line !== undefined) return; const B = renderer.backend, device = B.device, pipe = B.createRenderPipeline, draw = B.draw;
+  if (WARM.line !== undefined) return; turnShaders(); const B = renderer.backend, device = B.device, pipe = B.createRenderPipeline, draw = B.draw;
   B.createRenderPipeline = function (ro, p) { if (ro.scene === scene && ro.material.userData.own) for (const q of [ro.pipeline, ro.pipeline.vertexProgram, ro.pipeline.fragmentProgram]) q.usedTimes++; /* the shaders of the ground are kept for good, also while no such tile is near */ return pipe.call(this, ro, p === null && ro.scene === scene ? [] : p); };
   B.draw = function (ro, info) { const P = this.get(ro.pipeline); if (P.pipeline === undefined && ro.scene === scene) return WARM.late = (WARM.late || 0) + 1; return draw.call(this, ro, info); };
   const make = device.createRenderPipelineAsync.bind(device), Q = []; let busy = 0; WARM.line = 0;
   const next = () => { while (busy < WARM.lanes && Q.length) { const [d, ok, no] = Q.shift(); busy++; make(d).then(ok, no).finally(() => { busy--; WARM.line--; next(); }); } };
   device.createRenderPipelineAsync = plan => { WARM.line++; WARM.made = (WARM.made | 0) + 1; return new Promise((ok, no) => { Q.push([copyPlan(plan), ok, no]); next(); }); };
 }
+// WebGPU: before a pipeline can be made, three.js writes the text of its shader, 5 to 40 ms for every new kind of object, on the spot. A street with ten new kinds stopped the picture for 0.1 to 0.25 s.
+// Now a picture spends only so much on it; what did not get its turn is left out for that picture, like an object whose pipeline is still being made. What the walker sees goes before mirrors.
+const STX = { on: !/[?&]turn=0/.test(location.search), free: false, ms: 7, spent: 0, n: 0, all: 0, late: 0, main: 0, owed: 0, log: [], wait: Symbol('shader text not written yet') };
+function turnShaders() {
+  const N = renderer._nodes, make = N.getForRender, draw = renderer._renderObjectDirect;
+  N.getForRender = function (ro, y = null) {
+    if (y !== null || this.get(ro).nodeBuilderState !== undefined || this.nodeBuilderCache.has(this.getForRenderCacheKey(ro))) return make.call(this, ro, y);
+    const main = ro.camera === camera, free = !WARM.open || WATER.warm || STX.free || ro.scene !== scene || ro.material.userData.own;
+    if (!free && STX.on && (STX.spent > (performance.now() < WARM.all ? 9 : STX.ms) || !main && STX.owed)) { STX.late++; if (main) STX.main++; throw STX.wait; }
+    const t = performance.now(), r = make.call(this, ro, y), d = performance.now() - t; STX.spent += d; STX.n++; STX.all += d; if (WARM.open && STX.log.length < 600) STX.log.push([Math.round(t), +d.toFixed(1), main ? 'main' : ro.camera.type, ro.material.type, ro.material.name || ro.object.name || ro.object.parent?.name || '', ro.object.isInstancedMesh ? 'I' : ro.object.isBatchedMesh ? 'B' : '']); return r;
+  };
+  const f = function (...a) { try { return draw.apply(this, a); } catch (e) { if (e !== STX.wait) throw e; } };
+  if (renderer._handleObjectFunction === draw) renderer._handleObjectFunction = f; renderer._renderObjectDirect = f;
+}
 function warmGPU() { // WebGPU: new materials come in one per picture, and the pipeline of anything in the city is made in the background: until it is ready that object is left out.
   // Before this the picture stood still for up to three seconds when a street with many new materials arrived. Only the post chain still waits for its pipelines.
-  if (!WARM.open) { WARM.open = true; lineUp(); }
+  if (!WARM.open) { WARM.open = true; lineUp(); } STX.spent = 0; STX.owed = STX.main; STX.main = 0;
   if (WATER.warm) return; const far = Math.hypot(player.x - (WARM.x ?? 1e9), player.z - WARM.z) > 40, t = performance.now(); WARM.x = player.x; WARM.z = player.z; if (far) WARM.all = t + 6000; // after a jump nothing is held back
   const all = t < WARM.all; for (let n = 0; WARM.q.length && (all || (n ? n < WARM.q.length / 10 : ++WARM.n % 3 === 0)); n++) { const o = WARM.q.shift(); if (o.parent) o.visible = true; else n--; }
 }
@@ -101,3 +115,4 @@ function insStatic(root, least = 4) {
     for (const [u, X] of at) { u.id ??= b.addGeometry(u.g); b.setMatrixAt(b.addInstance(u.id), X); } b.geometry.userData.keep = L.some(o => o.geometry.userData.keep); root.add(b); for (const o of L) { root.remove(o); o.geometry.dispose(); } saved += L.length - 1; }
   INS.merged += saved; return saved;
 }
+if (window.__W) window.__turn = STX;

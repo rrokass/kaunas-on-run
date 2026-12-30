@@ -83,7 +83,7 @@ function mdBasket(planter) { // petunias: leaves and five-petalled flowers over 
 
 function placeDaukanto() { if (CK.level > 2 || !inChunk(...MD.t)) return; if (!MDB.group) { const root = MDB.group = new THREE.Group(); root.name = 'S. Daukanto tiltas'; root.position.set(MD.b[0], 0, MD.b[1]); root.rotation.y = Math.atan2(mdX, mdZ); MDB.job = mdBuild(root); } TGT.add(MDB.group); }
 function mdAnimate() {
-  if (MDB.job) { const t0 = performance.now(), ms = MDB.pend ? 60 : 6; while (MDB.job && performance.now() - t0 < ms) if (jobStep(MDB.job, 'MDB.job').done) { MDB.job = null; MDB.done = true; if (MDB.pend) { const p = MDB.pend; MDB.pend = null; visitDaukanto(p); } } }
+  if (MDB.job && myTurn(MDB.pend)) { const t0 = performance.now(), ms = MDB.pend ? 60 : 6; while (MDB.job && performance.now() - t0 < ms) if (jobStep(MDB.job, 'MDB.job').done) { MDB.job = null; MDB.done = true; if (MDB.pend) { const p = MDB.pend; MDB.pend = null; visitDaukanto(p); } } }
   if (MDB.bloom && MDB.season !== ENV.season) { MDB.season = ENV.season; for (const m of MDB.bloom) m.visible = ENV.season === 'summer' || ENV.season === 'spring'; }
 }
 function* mdBuild(root) {

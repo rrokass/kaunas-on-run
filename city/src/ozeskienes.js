@@ -48,7 +48,7 @@ class OzeskienesNet extends KovoNet {
   mats() { return mpMats(); }
   rim(x, z) { const [s, d] = owSD(x, z); if (d < -9 && (s > 5 && s < 39 || s < -4.2 && s > -8 && d < -22)) return 0; return x > 1458 && z < -374 && ouSD(x, z)[1] < 0 && x < 1512 ? 0 : 2; } // lawns: 0; paved yards: 2
   back(x, z, off) { return MaciunoNet.prototype.back.call(this, x, z, off); }
-  dress(B, K, M) { ozPaint(this, B); ozItems(this, B, K, M); }
+  *dress(B, K, M) { ozPaint(this, B); yield; yield* ozItems(this, B, K, M); yield; }
 }
 // ---- paint ----
 const OZ_A = dnF(-122, -2.6, -113, -1.55, -108, -1.44, 0, -1.35, 60, -1.28, 95, -1.42, 108, -1.12, 147, -1, 163, -.7), OZ_C = dnF(-122, 1.68, -60, 1.72, 0, 1.85, 60, 1.95, 105, 2.05, 147, 2.16, 157, 2.28); // west: between the directions, between the two lanes to the east

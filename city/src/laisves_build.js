@@ -41,11 +41,11 @@ function laMats() {
     const chrome = std({ roughness: .07, metalness: 1, envMapIntensity: 1.6 });
     const pc = document.createElement('canvas'); pc.width = pc.height = 128; { const x = pc.getContext('2d'), im = x.createImageData(128, 128); for (let i = 0; i < 16384; i++) { const r = Math.hypot(i % 128 - 63.5, (i >> 7) - 63.5) / 63, v = 255 * Math.max(0, 1 - r) ** 1.6 * (.55 + .45 * Math.cos(Math.min(1, r) * Math.PI)); im.data.set([v, v, v, 255], i * 4); } x.putImageData(im, 0, 0); }
     // light under the lamps at night: multiplies what is already drawn, so the paving keeps its pattern
-    const pool = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), color: 0x000000, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const pool = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), color: 0x000000, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     return { ...poMats(), pool, chrome, wall, smooth, metal, cloth, brick, stone, pave, light, sett, drain, win, shop, glass, blue, sign, lace, tile, roofF: flatM, lamp, flat: new Set(['posm', 'pocl', 'pofloor', 'popic', 'poglass', 'poglobe', 'pool', 'pave', 'light', 'sett', 'drain', 'sign', 'lawn', 'lamp']), n: { wall: st.normal } };
   });
 }
-let laDark = 0; function laNight(n) { laDark = n; if (!('laisves' in laSeen)) return; const M = laMats(); M.win.emissiveIntensity = .95 * n; M.shop.emissiveIntensity = .12 + .75 * n; M.sign.emissiveIntensity = .75 * n; M.lamp.emissiveIntensity = 2.6 * n; M.poglass.emissiveIntensity = .03 + .92 * (1 - n); poLight(M, n); M.pool.color.setRGB(5.2 * n, 4.1 * n, 2.7 * n); }
+let laDark = 0; function laNight(n) { laDark = n; if (!('laisves' in laSeen)) return; const M = laMats(); M.win.emissiveIntensity = .95 * n; M.shop.emissiveIntensity = .12 + .75 * n; M.sign.emissiveIntensity = .75 * n; M.lamp.emissiveIntensity = 2.6 * n; M.poglass.emissiveIntensity = .03 + .92 * (1 - n); poLight(M, n); M.pool.color.setRGB(5.2 * n, 4.1 * n, 2.7 * n); M.pool.visible = n > .004; }
 const laSeen = {};
 const laPick = (v, f, d) => Array.isArray(v) ? v[Math.min(f, v.length - 1)] ?? d : v ?? d;
 // outline of an opening's top: points of the arc from left to right

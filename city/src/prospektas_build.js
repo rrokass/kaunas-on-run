@@ -2,7 +2,7 @@
 let mpDig = true; // false: the ground as it would be without the passages
 const mpTop = (s, d) => { const [x, z] = MS_.xz(s, d); mpDig = false; const h = H(x, z); mpDig = true; return h; };
 const mpRoadY = (x, z) => { if (x < -5 || x > 2640 || z < 170 || z > 1680 || !MS_.q(x, z) || MS_.out) return null; const s = MS_.s, d = MS_.d; return d > mpKN(s) - .2 && d < mpKS(s) + .2 ? mpY(s) + MPH.road : null; };
-const mpLawnY = (x, z) => { if (x > -5 && x < 2640 && z > 170 && z < 1680 && MS_.q(x, z) && !MS_.out && MS_.d > mpKS(MS_.s) - .5 && MS_.d < mpAt('us', MS_.s) + 1.6) return mpY(MS_.s) + MPH.turf; return H(x, z); };
+const mpLawnY = (x, z) => { const k = krLawnY(x, z); if (k !== null) return k; if (x > -5 && x < 2640 && z > 170 && z < 1680 && MS_.q(x, z) && !MS_.out && MS_.d > mpKS(MS_.s) - .5 && MS_.d < mpAt('us', MS_.s) + 1.6) return mpY(MS_.s) + MPH.turf; return H(x, z); };
 const mpMed = s => { if (s < 1650 || s > 2478 || mpAt('ms', s) - mpAt('mn', s) < 1.4) return false; for (const [a, b] of [[1890.5, 1933], [2314, 2357], [1840, 1846]]) if (s > a && s < b) return false; return true; };
 const mpLn = s => { const L = MP.ln, i = Math.round(s / 4); let k = 0; while (k < L.length - 1 && L[k + 1][0] <= i) k++; return k; };
 const MP_STOP = { 1: [471, 1382, 1886, 2310, 2862, 3057], [-1]: [538, 1422, 1949, 2376, 2915] }; // stop lines eastbound and westbound

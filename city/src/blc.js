@@ -53,7 +53,7 @@ function blCars() { // cars on the deck, under the cube and in the garage
 function blLamps() { if (!(KM.x >= G.x0 && KM.x < G.x1 && KM.z >= G.z0 && KM.z < G.z1)) return; const gp = []; for (const [u, v, y] of [[127, -42.4, .8], [140, -50, .5], [140, -60, .5], [140, -70, .5], [105.6, -83, 4], [72, -70, 4.5], [72, -61, 4.5]]) { const [x, z] = kmWorld(u, v); CK.lamps.push(x, KLEV() + y - 4.6, z, 0); gp.push(x, KLEV() + y, z); } tnGlow(gp.filter((q, i) => Math.floor(i / 3) < 5)); }
 function blWork(ms) { const t0 = performance.now(); while (BL.job && performance.now() - t0 < ms) { const q = performance.now(), n = jobStep(BL.job, 'BL.job').done, e = performance.now() - q; (BL.ms ||= []).push(Math.round(e)); if (n) { BL.job = null; BL.done = true; if (BL.pend) { const p = BL.pend; BL.pend = null; visitBlc(p); } } } }
 function blAnimate(t) {
-  if (BL.job) blWork(BL.pend ? 60 : 6); if (!BL.group || !BL.group.parent || !BL.inner) return; const [u, v] = kmLocal(player.x, player.z), d = Math.hypot(Math.max(0, Math.abs(u - 103) - 35), Math.max(0, Math.abs(v + 64) - 20)), on = BL.done && d < 95;
+  if (BL.job && myTurn(BL.pend)) blWork(BL.pend ? 60 : 6); if (!BL.group || !BL.group.parent || !BL.inner) return; const [u, v] = kmLocal(player.x, player.z), d = Math.hypot(Math.max(0, Math.abs(u - 103) - 35), Math.max(0, Math.abs(v + 64) - 20)), on = BL.done && d < 95;
   BL.inner.visible = on; if (BL.far) BL.far.visible = !on; if (BL.yard) BL.yard.visible = d < 140;
 }
 const BL_SEE = { // from u, v, height of the feet, towards U, V, Y; the last number: flying height

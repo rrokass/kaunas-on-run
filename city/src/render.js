@@ -74,7 +74,7 @@ const rays = WEBGPU ? WG.rays : new ShaderPass({
 if (!WEBGPU) composer.insertPass(rays, composer.passes.indexOf(lens));
 
 // Eye adaptation: measure the frame's average brightness on a tiny target and ease the exposure toward it.
-const EXP = { base: 0.5, k: 1, last: 0 };
+const EXP = { base: 0.5, k: 1, t: 1, last: 0 };
 // Both renderers supply a small, logarithmically encoded luminance buffer.
 // Ignore isolated glints, but give a broad sunlit surface priority over dark streets.
 function adaptExposure(samples,width){
@@ -89,7 +89,7 @@ function adaptExposure(samples,width){
   const mean=Math.pow(2,sum/weight);
   const limit=1.55-day*(.30+.36*clamp(bright/weight*4,0,1));
   const target=clamp(Math.pow((.55-.09*day)/Math.max(mean,.001),.45),.72,limit);
-  EXP.k+=(target-EXP.k)*(target<EXP.k ? .32 : .14);
+  EXP.t=target;
 }
 // Stabilise the shadow projection on the light's pixel grid. Keep the focus
 // close to the ground during flight to avoid wasting the map above the city.
@@ -100,8 +100,8 @@ function updateSunShadow(){
     const altitude=flying?Math.max(0,p.y-H(p.x,p.z)):0;
     focus.y-=Math.max(0,altitude-15);
     const span=sh.camera.right;
-    const desired=clamp(100+altitude*1.35,100,420);
-    if(sh.camera.far!==1200 || Math.abs(span-desired)>20 || (!flying && span!==100)){
+    const least=BNC.far?BNC.NEAR:100,desired=clamp(least+altitude*1.35,least,420);
+    if(sh.camera.far!==1200 || Math.abs(span-desired)>20 || (!flying && span!==least)){
       const e=Math.round(desired/20)*20;
       Object.assign(sh.camera,{left:-e,right:e,bottom:-e,top:e,near:5,far:1200});
       sh.camera.updateProjectionMatrix();
@@ -125,7 +125,7 @@ const lumMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } 
 const lumQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lumMat), lumScene = new THREE.Scene(), lumCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); lumScene.add(lumQuad);
 class LumPass { constructor() { this.enabled = true; this.needsSwap = false; this.clear = false; this.renderToScreen = false; }
   setSize() {} dispose() {}
-  render(r, w, readBuffer) { const now = performance.now(); if (this.busy || now - EXP.last < 250 || !LAZY.open) return; // an answer has to queue behind every shader in the making EXP.last = now;
+  render(r, w, readBuffer) { const now = performance.now(); if (this.busy || now - EXP.last < (SLICE.job ? 700 : 250) || !LAZY.open) return; EXP.last = now; // (an answer has to queue behind every shader in the making)
     lumMat.uniforms.tDiffuse.value = readBuffer.texture; const prev = r.getRenderTarget(); r.setRenderTarget(lumRT); r.render(lumScene, lumCam); r.setRenderTarget(prev);
     // Read back without waiting for the GPU: the synchronous call stalled the frame until the whole queue had drained (up to 0.3 s).
     this.busy = true; r.readRenderTargetPixelsAsync(lumRT, 0, 0, 16, 9, lumBuf).then(() => adaptExposure(lumBuf,16)).catch(() => {}).finally(() => { this.busy = false; }); } }
@@ -170,6 +170,7 @@ function updateRender(t) {
   rays.uniforms.uSun.value.set(_sp.x * 0.5 + 0.5, _sp.y * 0.5 + 0.5); rays.uniforms.uAsp.value = camera.aspect;
   rays.uniforms.uStr.value = front ? (VOL.sunN ? 0.45 : 0.7) * day * (0.5 + 0.8 * low) * clamp(1.6 - Math.hypot(_sp.x, _sp.y), 0, 1) : 0; rays.uniforms.uCol.value.copy(sun.color);
   updateGrade(); updateVolumetric(); bloomRoom();
+  { const n = performance.now(), d = Math.min(.2, (n - (EXP.at || n)) / 1000); EXP.at = n; EXP.k += (EXP.t - EXP.k) * (1 - Math.exp(-d / (EXP.t < EXP.k ? .12 : .3))); } // four measurements a second, followed smoothly
   renderer.toneMappingExposure = grade.uniforms.uExp.value = EXP.base * EXP.k * (quality.exposure / 100);
 }
 if (!WEBGPU) { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const bu = gtao.blendMaterial.uniforms; bu.tNear.value = a[2].depthTexture; bu.tKnown.value = gtao.normalRenderTarget.depthTexture; bu.uNF.value.set(camera.near, camera.far); const ac = gtao.camera; ac.fov = camera.fov; ac.aspect = camera.aspect; ac.near = camera.near; ac.updateProjectionMatrix(); camera.matrixWorld.decompose(ac.position, ac.quaternion, ac.scale); ac.updateMatrixWorld(true); const sv = sky.visible, cv = clouds.visible; sky.visible = false; clouds.visible = false; r0(...a); sky.visible = sv; clouds.visible = cv; }; } // keep the sky out of the occlusion pass

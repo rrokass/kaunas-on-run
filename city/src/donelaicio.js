@@ -16,7 +16,9 @@ const dnF = (...a) => s => { if (s <= a[0]) return a[1]; for (let i = 2; i < a.l
 const DN_KN = dnF(44, 5.35, 88, 5.35, 100, 5, 196, 5, 212, 6, 262, 6, 282, 5.2, 327.4, 5.2, 333, 7.5, 461, 7.5, 467, 5.75, 540, 5.95, 572, 5.8, 590, 5, 620, 4.7, 756, 4.7, 770, 4.9, 794, 5.1, 806, 5.9, 975, 5.95, 992, 6.6, 1010, 6.6, 1028, 5, 1112, 4.9, 1134, 5.6, 1168, 5.2, 1190, 4.33);
 const DN_KS = dnF(44, 7.1, 90, 7, 112, 5.9, 210, 5.7, 285, 5.5, 463, 5.5, 474, 6.2, 566, 5.9, 578, 5.25, 617, 5.25, 640, 5, 756, 4.8, 795, 4.4, 880, 4.25, 985, 4.15, 1010, 4.4, 1034, 5, 1120, 5.1, 1150, 4.7, 1170, 4.7, 1190, 4.99);
 // lines between the lanes: A left | middle, B middle | right
-const DN_A = dnF(284, -1.6, 400, -1.6, 460, -1.9, 500, -2, 565, -2, 600, -1.4, 700, -1.35, 756, -1.45, 790, -1.9, 830, -2.4, 870, -2.8, 940, -2.95, 1006, -2.75, 1030, -2.2, 1090, -1.8, 1125, -1.6, 1165, -1.7), DN_B = dnF(284, 1.7, 400, 1.6, 460, 1.4, 500, 1.25, 560, 1.3, 600, 1.9, 700, 2, 756, 1.6, 790, 1.35, 830, .95, 870, .6, 940, .4, 1006, .35, 1030, 1.05, 1090, 1.5, 1125, 2.05, 1150, 1.8, 1165, 1.2);
+const DN_A = dnF(284, -1.6, 400, -1.6, 460, -1.9, 500, -2, 565, -2, 600, -1.4, 700, -1.35, 756, -1.45, 790, -1.9, 830, -2.4, 870, -2.8, 940, -2.95, 1006, -2.75, 1030, -2.2, 1090, -1.8, 1125, -1.6, 1156, -1.68, 1180, -1.54, 1190, -1.25, 1206, -1.1, 1216, -1.25, 1240, -1.9), DN_B = dnF(284, 1.7, 400, 1.6, 460, 1.4, 500, 1.25, 560, 1.3, 600, 1.9, 700, 2, 756, 1.6, 790, 1.35, 830, .95, 870, .6, 940, .4, 1006, .35, 1030, 1.05, 1090, 1.5, 1125, 2.05, 1148, 1.82, 1160, 1.6, 1180, 1.66, 1190, 1.86, 1206, 1.9, 1232, 1.95, 1245.4, 1.75);
+// from the last junction the lines run on through the bend on to J. Maciuno aikste: one line, one row of dashes; this net paints it to DN_CUT, the net of the square from there
+const DN_CUT = 1180, dnRun = (f, a, b) => { const P = []; for (let s = a; s < b; s += 2) P.push(dnXZ(s, f(s))); P.push(dnXZ(b, f(b))); P.raw = 1; return P; };
 // side streets: [side, left kerb s, right kerb s, corner radii, how far the net follows them, pavements beside them]
 const DN_ARM = { maiN: [-1, 263.7, 275.9, 3, 5.5, 34, 3, 6], maiS: [1, 264, 276.8, 3.5, 5, 34, 3, 3.6], v16: [1, 155.6, 165.6, 2, 2, 26, 3.2, 3.4], micN: [-1, 770.6, 783.6, 3.6, 5, 32, 3.4, 3.4], micS: [1, 772.3, 783.2, 3.6, 5.6, 32, 3, 3.6], dob: [-1, 933, 939, 3, 3, 22, 1.2, 1.2], gedN: [-1, 1013, 1024.9, 6, 4, 32, 3.2, 3.4], gedS: [1, 1012.4, 1024.5, 3.6, 4.4, 32, 3, 3.6], zemW: [-1, 1114.2, 1119.6, 1.6, 1.6, 30, 1.4, 5], zemE: [-1, 1125, 1132.6, 1.6, 5.4, 30, 5, 3.4] }, DN_HILL = { gedN: 1, zemE: 1, zemW: 1 }; // the mouths whose level comes from the streets on the hill (zemaiciu.js): their net goes on there
 const DN_END = 1204; // past the seam with the net of J. Maciuno aikste
@@ -61,11 +63,12 @@ class DonelaicioNet extends KovoNet {
   holds(x, z) { if (x < 1550 || x > 1850 || z < -232 || z > -190) return false; const t = this.find(x, z); return !!t && this.get(t, KN_Q) >= 0 && Math.min(this.get(t, KN_R), this.get(t, KN_W)) < (!dnKaro(x, z) ? 3 : x < 1717 ? 6.8 : .3); }
   grade(x, z, h) { if (!dnKaro(x, z)) return super.grade(x, z, h); return this.holds(x, z) ? this.get(this.find(x, z), KN_Y) - .13 : h; }
   back(x, z, off) { return MaciunoNet.prototype.back.call(this, x, z, off); }
-  dress(B, K, M) { dnPaint(this, B); dnItems(this, B, K, M); dnSquare(this, B, K); kgApron(B); }
+  *dress(B, K, M) { dnPaint(this, B); yield; dnItems(this, B, K, M); yield; yield* dnSquare(this, B, K); yield; kgApron(B); }
 }
 // ---- paint ----
 function dnPaint(N, B) {
-  const here = (x, z) => inChunk(x, z), P3 = (x, z) => [x, (N.y(x, z) ?? 0) + .174, z], quad = (a, b, c, d) => { if (here((a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4)) B.mk.quad(P3(...a), P3(...b), P3(...c), P3(...d)); };
+  let cut = 0;
+  const here = (x, z) => inChunk(x, z), P3 = (x, z) => [x, (N.y(x, z) ?? 0) + .174, z], quad = (a, b, c, d) => { if (cut && dnSD((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)[0] > DN_CUT) return; if (here((a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4)) B.mk.quad(P3(...a), P3(...b), P3(...c), P3(...d)); };
   const near = P => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of P) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return !(G.x1 < a - 2 || G.x0 > b + 2 || G.z1 < c - 2 || G.z0 > d + 2); };
   const line = (P, w = .15, on = 0, off = 0, from = 0) => { if (!near(P)) return; const n = P.length - 1, U = [0], T = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); for (let i = 1; i <= n; i++) U.push(U[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = U[n]; let k = 0;
     const at = u => { while (k < n - 1 && U[k + 1] < u) k++; while (k && U[k] > u) k--; const t = (u - U[k]) / (U[k + 1] - U[k] || 1), x = P[k][0] + (P[k + 1][0] - P[k][0]) * t, z = P[k][1] + (P[k + 1][1] - P[k][1]) * t, a = (T[k][0] + (T[k + 1][0] - T[k][0]) * t) * w / 2, b = (T[k][1] + (T[k + 1][1] - T[k][1]) * t) * w / 2; return [[x - a, z - b], [x + a, z + b]]; };
@@ -79,7 +82,8 @@ function dnPaint(N, B) {
   row(61.5, [-4, -1.1], 'through|left', -1); row(81.5, [-4, -1.1], 'through|left', -1); row(70, [-4.2, -1.2], null, -1); row(86.4, [-4.3, -1.2], null, -1);
   sd([[247.7, -1.9], [247.7, 5.4]], .45); for (const s of [217, 232]) row(s, [-.1, 3.7]); for (const s of [223.6, 241.6]) row(s, [-.1, 3.7], 'left;through|through;right'); sd([[153.6, 5.75], [166.6, 5.75]], .2, 1, 1);
   // ---- three lanes one way ----
-  const gap = [[286, 517], [521.8, 766.6], [791, 1004], [1031, 1166]]; for (const [a, b] of gap) { const solid = b > 1100 ? 0 : a < 300 ? 503 : b < 780 ? 756 : 994, e = solid ? solid - 20 : b; along(DN_B, a, Math.min(e, b), .24, 1, 1); along(DN_A, a, Math.min(e, b), .13, 3, 7.5); if (solid) { along(DN_A, e, solid, .15); along(DN_B, e, solid, .15); } }
+  const gap = [[286, 517], [521.8, 766.6], [791, 1004]]; for (const [a, b] of gap) { const solid = a < 300 ? 503 : b < 780 ? 756 : 994, e = solid ? solid - 20 : b; along(DN_B, a, Math.min(e, b), .24, 1, 1); along(DN_A, a, Math.min(e, b), .13, 3, 7.5); if (solid) { along(DN_A, e, solid, .15); along(DN_B, e, solid, .15); } }
+  cut = 1; line(dnRun(DN_B, 1031, 1245.4), .24, 1, 1); line(dnRun(DN_A, 1031, 1240), .13, 3, 7.5); cut = 0;
   for (const s of [503.4, 755.7, 993.6]) sd([[s, -DN_KN(s) + .15], [s, DN_KS(s) - .15]], .45);
   const mid = s => [(-DN_KN(s) + DN_A(s)) / 2, (DN_A(s) + DN_B(s)) / 2, (DN_B(s) + DN_KS(s)) / 2 - .15]; for (const s of [465.6, 485.4, 603, 725, 741.4, 961, 978.6]) row(s, mid(s)); for (const s of [731.6, 748, 967.6, 985]) row(s, mid(s), 'left;through|through|through;right');
   // bays along the museum garden, the only parking on the street

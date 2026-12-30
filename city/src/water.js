@@ -125,34 +125,39 @@ function buildWater() {
     waterMat.customProgramCacheKey = () => 'river';
   }
   const wet = (x, z) => water(x, z) > .02 || water(x + 6, z) > .02 || water(x - 6, z) > .02 || water(x, z + 6) > .02 || water(x, z - 6) > .02;
-  for (let tz = Math.floor(BZ0 / TILE); tz * TILE < BZ1; tz++) for (let tx = Math.floor(BX0 / TILE); tx * TILE < BX1; tx++) {
+  const far = new Map(); for (let tz = Math.floor(BZ0 / TILE); tz * TILE < BZ1; tz++) for (let tx = Math.floor(BX0 / TILE); tx * TILE < BX1; tx++) {
     const x0 = tx * TILE, z0 = tz * TILE, map = new Int32Array((N + 1) * (N + 1)).fill(-1), pos = [], low = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + i * STEP, z = z0 + j * STEP; if (x < BX0 || x > BX1 || z < BZ0 || z > BZ1 || !wet(x, z)) continue; map[j * (N + 1) + i] = pos.length / 3; low.push(lowAt(x, z)); pos.push(x, Hraw(x, z) - 1.1 - lowAt(x, z, true), z); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = map[j * (N + 1) + i], b = map[j * (N + 1) + i + 1], c = map[(j + 1) * (N + 1) + i], d = map[(j + 1) * (N + 1) + i + 1]; if (a >= 0 && b >= 0 && c >= 0 && d >= 0) idx.push(a, c, b, b, c, d); }
-    if (!idx.length) continue; const g = new THREE.BufferGeometry(), nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aLow', new THREE.Float32BufferAttribute(low, 1)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, waterMat); m.receiveShadow = true; m.renderOrder = -.5; WATER.group.add(m); WATER.tiles.push(m);
+    if (!idx.length) continue; if (FAR_ON && Math.hypot(x0 + TILE / 2, z0 + TILE / 2) > 4200) { const k = Math.floor(tx / 3) + '_' + Math.floor(tz / 3), F = far.get(k) || far.set(k, { pos: [], low: [], idx: [] }).get(k), b = F.pos.length / 3; for (const v of pos) F.pos.push(v); for (const v of low) F.low.push(v); for (const v of idx) F.idx.push(v + b); continue; }
+    put(pos, low, idx);
+  }
+  for (const F of far.values()) put(F.pos, F.low, F.idx); // the river far from the centre: nine tiles in one piece
+  function put(pos, low, idx) {
+    const g = new THREE.BufferGeometry(), nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aLow', new THREE.Float32BufferAttribute(low, 1)); g.setIndex(idx); g.computeBoundingSphere(); const m = new THREE.Mesh(g, waterMat); m.receiveShadow = true; m.renderOrder = -.5; WATER.group.add(m); WATER.tiles.push(m); occQuery(m, 'water');
   }
   scene.add(WATER.group);
 }
 // ---- selective planar reflection: only the sky, buildings near the bank, bridges and distant trees are drawn a second time ----
 const RL = 2, _rc = { cam: new THREE.PerspectiveCamera(), plane: new THREE.Plane(), v: new THREE.Vector4(), q: new THREE.Vector4(), f: new THREE.Frustum(), m: new THREE.Matrix4(), n: 0 };
 function reflectable(o) { if (o.isLight || o.isMesh || o.isPoints || o.isSprite) o.layers.enable(RL); }
-function markStatic() { const skip = new Set([WATER.group, VEG.group, VEG.ground, beam]); for (const o of scene.children) if (!skip.has(o)) { o.traverse(reflectable); noiseTree(o); } for (const m of VEG.far.meshes) reflectable(m); }
-function markChunk(C) {
+function markStatic() { const skip = new Set([WATER.group, VEG.group, VEG.ground, beam]); for (const o of scene.children) if (!skip.has(o)) { o.traverse(reflectable); noiseTree(o); } for (const m of VEG.far.meshes) reflectable(m); singlePane(scene); }
+function markChunk(C) { singlePane(C.group);
   warmBlock(C);
   C.group.traverse(o => { if (o.isMesh && !o.children.length && !o.position.lengthSq() && o.quaternion.w === 1 && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1) o.matrixAutoUpdate = false; }); // merged geometry already in world space never moves // building masses and ground of chunks close to water; street furniture and interiors stay out
   if (!WATER.rt) return; let near = false; for (let i = -1; i <= 4 && !near; i++) for (let j = -1; j <= 4; j++) if (water(C.cx * CH + i * CH / 3, C.cz * CH + j * CH / 3) > .5) { near = true; break; } if (!near) return;
   C.group.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return; if (o.isBatchedMesh) { if (o.userData.big) o.layers.enable(RL); return; } const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 22) o.layers.enable(RL); });
 }
 function updateWater() {
-  scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); // once a frame, not again for the mirror, shadow and main passes
+  scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); poolCheck(); // once a frame, not again for the mirror, shadow and main passes
   WATER.frame = (WATER.frame || 0) + 1; const p = camera.position, rt = WATER.rt; WATER.drew = false;
   if (WATER.frame % 30 === 1) { const near = WATER.piers.map(q => [Math.hypot(q[0] - p.x, q[1] - p.z), q]).sort((a, b) => a[0] - b[0]); WATER.pierU.forEach((u, i) => { const q = near[i]?.[1]; q ? u.set(q[0], q[1], q[2], 1) : u.set(1e6, 1e6, 1, 0); }); }
   if (!rt) { WU.mix.value = 0; return; } const Y = ENV.level ?? 21, alt = p.y - Y, want = alt > .3 && alt < 260; WATER.vis = false;
   if (want) { _rc.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _rc.f.setFromProjectionMatrix(_rc.m, camera.coordinateSystem); for (const m of WATER.tiles) { const s = m.geometry.boundingSphere; if (s.center.distanceTo(p) - s.radius < 900 && _rc.f.intersectsObject(m)) { WATER.vis = true; break; } } }
   const e0 = camera.matrixWorld.elements, L = WATER.pose ||= new Float64Array(16); let moved = 0; for (let i = 0; i < 12; i++) moved = Math.max(moved, Math.abs(e0[i] - L[i])); for (let i = 12; i < 15; i++) moved = Math.max(moved, Math.abs(e0[i] - L[i]) * .02);
   // The mirror image follows its own camera, so a still view needs it only for clouds, flags and lights.
-  const every = moved < 1e-5 ? 10 : [1, 5, 3, 2][quality.reflections] + (WATER.ms > 4 ? 1 : 0), k = clamp((260 - alt) / 110, 0, 1); if (WATER.warm) WATER.vis = true; WU.mix.value = WATER.vis ? k : 0; if (!WATER.vis || WATER.frame - (WATER.last || 0) < every && WATER.n) return; WATER.last = WATER.frame; L.set(e0);
+  const every = moved < 1e-5 ? 10 : [1, 5, 3, 2][quality.reflections] + (WATER.ms > 4 ? 1 : 0), k = clamp((260 - alt) / 110, 0, 1); if (WATER.warm) WATER.vis = true; WU.mix.value = WATER.vis ? k : 0; if (!WATER.vis || waterHidden() || WATER.frame - (WATER.last || 0) < every && WATER.n) return; WATER.last = WATER.frame; L.set(e0);
   const c = _rc.cam, t0 = performance.now(); camera.updateMatrixWorld(); c.fov = camera.fov; c.aspect = camera.aspect; c.near = .5; c.far = 2600; c.coordinateSystem = camera.coordinateSystem; c.layers.set(RL);
   const e = camera.matrixWorld.elements, d = new THREE.Vector3(-e[8], e[9], -e[10]); c.up.set(e[4], -e[5], e[6]); c.position.set(p.x, 2 * Y - p.y, p.z); c.lookAt(p.x + d.x, c.position.y + d.y, p.z + d.z); c.updateMatrixWorld(); c.updateProjectionMatrix();
   WU.mat.value.set(.5, 0, 0, .5, 0, WEBGPU ? -.5 : .5, 0, .5, 0, 0, 1, 0, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);

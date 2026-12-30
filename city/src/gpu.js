@@ -119,7 +119,7 @@ function wgFarMask(fm) { // the coarse landscape is cut away wherever a detailed
   const T = TX, on = T.texture(FARMASK.tex, T.floor(T.positionWorld.xz.div(CH)).add(80.5).div(160)).r;
   fm.colorNode = T.Fn(() => { T.If(on.greaterThan(0.5), () => { T.Discard(); }); return T.materialColor; })(); fm.needsUpdate = true;
 }
-function wgBrick(m, bMap, rep) { // painted decor over tiled brick, as the brick-decor shader patch
+function wgBrick(m, bMap, rep) { // painted decor over tiled brick, as the brick-decor shader patch; every wall has a key of its own: with one key for all they got the picture and the brick size of the first wall
   const T = TX, u = wgUV(m.map), dec = T.texture(m.map, u), brk = T.texture(bMap, u.mul(T.uniform(rep))).rgb.mul(T.vec3(0.92, 0.86, 0.84));
   m.colorNode = T.vec4(T.uniform(m.color).mul(T.mix(brk, dec.rgb, dec.a)), 1); m.needsUpdate = true;
 }

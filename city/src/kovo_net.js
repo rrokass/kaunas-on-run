@@ -65,8 +65,8 @@ class KovoNet {
   lawnCut(g) { // no blades on asphalt and paving
     if (!this.near()) return; g.fillStyle = '#000'; g.beginPath(); const path = P => { if (P.length > 2) { P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); } };
     this.each((t, x0, z0) => { for (let v = 0; v < 16; v++) { let s = -1; for (let u = 0; u <= 16; u++) { let a = 9, b = -9; const o = v * 17 + u; if (u < 16) for (const k of [o, o + 1, o + 17, o + 18]) { const D = t[KN_Q + k] < -.8 ? 9 : Math.min(t[k], t[KN_W + k]); a = Math.min(a, D); b = Math.max(b, D); } const full = u < 16 && b < .25; if (full && s < 0) s = u; if (!full && s >= 0) { path([[x0 + s, z0 + v], [x0 + s, z0 + v + 1], [x0 + u, z0 + v + 1], [x0 + u, z0 + v]]); s = -1; } if (!full && a < .25) { const P = knCell(t, x0, z0, u, v, 1).filter(p => p[7] > -1.5); if (P.length === 4) { const r = knClip(P, 2, .25, -1); path(r); path(knClip(knClip(P, 2, .25, 1), 3, .25, -1)); } } } } }); g.fill(); }
-  place() {
-    if (CK.level > 2 || !this.near()) return; const near = !LITE, M = this.mats ? this.mats() : kvMats(), B = {}; for (const k of ['road', 'pave', 'bike', 'kerb', 'turf', 'mk', 'tac']) B[k] = new KnBand(); this.each((t, x, z) => this.mesh(t, x, z, B, near)); const K = new MpKit(); if (near) this.dress(B, K, M);
+  *place() {
+    if (CK.level > 2 || !this.near()) return; const near = !LITE, M = this.mats ? this.mats() : kvMats(), B = {}; for (const k of ['road', 'pave', 'bike', 'kerb', 'turf', 'mk', 'tac']) B[k] = new KnBand(); this.each((t, x, z) => this.mesh(t, x, z, B, near)); yield; const K = new MpKit(); if (near) { const d = this.dress(B, K, M); if (d?.next) yield* d; yield; }
     for (const [k, m] of [['road', freshRoad()], ['pave', this.mats ? M.slabM : M.pave], ['bike', M.bike], ['kerb', M.kerbM], ['turf', M.turf], ['mk', M.paint], ['tac', M.tac || knTac]]) if (B[k].i.length) B[k].mesh(typeof m === 'function' ? m() : m); K.flush(); }
   mesh(t, x0, z0, B, near) {
     const st = near ? 1 : 2, done = new Uint8Array(256), T = this, all = (u, v, n) => { // one plate where a whole block is plain asphalt on an even slope

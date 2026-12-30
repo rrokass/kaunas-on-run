@@ -57,5 +57,5 @@ class ZemaiciuNet extends KovoNet {
     const k = zmBank(x, z); if (!k) return h; let m = 1e9; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) { const t = this.find(x + a, z + b); if (t && this.get(t, KN_Q) > -9) m = Math.min(m, this.get(t, KN_Y)); } return m > 1e8 ? h : h + (Math.min(h, m - .35) - h) * k; }
   back(x, z, off) { return MaciunoNet.prototype.back.call(this, x, z, off); }
   grade(x, z, h) { return zmSlope(x, z, zsGrade(x, z, this.under(x, z, super.grade(x, z, h)))); }
-  dress(B, K, M) { zmPaint(this, B); zmItems(this, B, K, M); zsBank(this, B); }
+  *dress(B, K, M) { zmPaint(this, B); yield; zmItems(this, B, K, M); yield; zsBank(this, B); }
 }

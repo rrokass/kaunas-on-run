@@ -34,7 +34,7 @@ const mirrorPars = !MIR.q ? '' : `
   vec2 mR = (vFogWorld.xz - mirO.xy) / (2. * mirO.z) * vec2(1., -1.) + .5; float mOpen = 1.;
   if (all(greaterThan(mR, vec2(0.))) && all(lessThan(mR, vec2(1.)))) mOpen = 1. - smoothstep(.5, 1.5, mirO.w - textureLod(mirR[0], mR, 0.).r * ${MIR.DEEP.toFixed(1)} - vFogWorld.y);
   float mW = mirP.x * mOpen, mQ = mirV(vFogWorld.xz * .17) * .58 + mirV(vFogWorld.xz * .61 + 3.7) * .30 + mirV(vFogWorld.xz * 2.3) * .12, mT = mix(.86, .36, mW);
-  return vec4(mFlat, smoothstep(mT, mT + .05, mQ) * step(.01, mW), smoothstep(.05, .9, mW) * (.55 + .45 * mQ), mOpen);
+  return vec4(mFlat, smoothstep(mT, mT + .05, mQ) * step(.01, mW) * smoothstep(.9982, .9994, mG.y), smoothstep(.05, .9, mW) * (.55 + .45 * mQ), mOpen);
  }
 #endif`;
 // before the light falls on it: a wet street is smoother than a dry one (0.85 dry, 0.2 wet, puddles as smooth as the light model allows) and a puddle hides the grain of the asphalt.
@@ -81,7 +81,7 @@ const WETN = WEBGPU && MIR.q ? (() => { const T = TX, U = MIR.u, P = T.positionW
       T.If(r.x.greaterThan(0).and(r.y.greaterThan(0)).and(r.x.lessThan(1)).and(r.y.lessThan(1)), () => { open.assign(T.float(1).sub(T.smoothstep(.5, 1.5, U.o.w.sub(T.textureLoad(MIR.roof.depthTexture, T.ivec2(r.mul(512))).r.mul(MIR.DEEP)).sub(P.y)))); });
       const w = U.p.x.mul(open).toVar(), n = wgNoise.n, q = n(P.xz.mul(.17)).mul(.58).add(n(P.xz.mul(.61).add(3.7)).mul(.30)).add(n(P.xz.mul(2.3)).mul(.12)).toVar(), t = T.mix(.86, .36, w);
       const dc = T.diffuseColor, soak = T.float(1).sub(T.smoothstep(1.35, 1.7, dc.g.div(T.max(dc.b, 1e-3))).mul(T.smoothstep(.8, .95, dc.g.div(T.max(dc.r, 1e-3))))).toVar();
-      o.assign(T.vec4(flat, T.smoothstep(t, t.add(.05), q).mul(T.step(.01, w)).mul(soak), T.smoothstep(.05, .9, w).mul(q.mul(.45).add(.55)).mul(soak), open)); }); }); return o; })().toVar(); })() : null;
+      o.assign(T.vec4(flat, T.smoothstep(t, t.add(.05), q).mul(T.step(.01, w)).mul(T.smoothstep(.9982, .9994, G.y)).mul(soak), T.smoothstep(.05, .9, w).mul(q.mul(.45).add(.55)).mul(soak), open)); }); }); return o; })().toVar(); })() : null;
 if (WETN) { // the material steps of three that the wet street changes: see the GLSL above
   const T = TX, S = T.MeshStandardNodeMaterial.prototype, v = S.setupVariants, n = S.setupNormal, L = T.PhysicalLightingModel.prototype, a = L.ambientOcclusion;
   S.setupVariants = function (b) { v.call(this, b); if (!wetOk(this)) return; const w = WETN, k = MIR.u.p.x, dry = T.roughness.toVar(); T.roughness.assign(T.mix(T.mix(dry, T.min(dry, .2), w.x.mul(w.w).mul(T.smoothstep(.08, .55, k))), .0525, w.x.mul(w.y))); };
@@ -133,7 +133,7 @@ function mirrorRoof(feet) { // what covers the ground, seen from straight above;
   c.coordinateSystem = camera.coordinateSystem; c.position.set(p.x, o.w, p.z); c.up.set(0, 0, -1); c.lookAt(p.x, o.w - 1, p.z); c.updateProjectionMatrix(); c.updateMatrixWorld();
   const was = scene.overrideMaterial, veg = VEG.group.visible, b = beam.visible; scene.overrideMaterial = MIR.flat ||= mirrorFlat(); VEG.group.visible = beam.visible = false;
   renderer.setRenderTarget(MIR.roof); renderer.clear(); renderer.render(scene, c); scene.overrideMaterial = was; VEG.group.visible = veg; beam.visible = b;
-  const at = { x: o.x, y: o.w, z: o.y, d: null }; renderer.readRenderTargetPixelsAsync(MIR.roof, 192, 192, 128, 128, ...(WEBGPU ? [] : [new Uint8Array(128 * 128 * 4)])).then(d => { at.d = d; MIR.tops = at; }).catch(() => {}); return true;
+  if (!WEBGPU) return true; const at = { x: o.x, y: o.w, z: o.y, d: null }; renderer.readRenderTargetPixelsAsync(MIR.roof, 192, 192, 128, 128).then(d => { at.d = d; MIR.tops = at; }).catch(() => {}); return true;
 }
 function mirrorPlane(feet) { // the ground under and around the walker: its slope is measured, steps and walls are ignored
   const e = camera.matrixWorld.elements, f = Math.hypot(e[8], e[10]) || 1, x0 = player.x, z0 = player.z, D = 5, k = v => Math.abs(v) < .11 ? v : 0, at = (x, z) => (groundAt(x, z) - feet) / D;
@@ -142,8 +142,18 @@ function mirrorPlane(feet) { // the ground under and around the walker: its slop
   P.x += (nx - P.x) * s; P.y += (ny - P.y) * s; P.z += (nz - P.z) * s; const l = Math.hypot(P.x, P.y, P.z); P.x /= l; P.y /= l; P.z /= l; P.w = -(P.x * x0 + P.y * feet + P.z * z0); return P;
 }
 function mirrorSet(k) { const g = MIR.g, u = MIR.u; g.p.w = k; if (!u) return; u.m.value.fromArray(g.m.elements); u.n.value.set(g.n.x, g.n.y, g.n.z, g.n.w); u.p.value.set(g.p.x, g.p.y, 0, k); u.o.value.set(g.o.x, g.o.y, g.o.z, g.o.w); }
+// WebGL 2: reading that picture back stopped the game for up to 0.2 s. Now one point is drawn only if there is a roof, and the card says some pictures later whether it was; nothing waits.
+function mirrorAsk() {
+  const gl = renderer.getContext(); let A = MIR.ask;
+  if (!A) { A = MIR.ask = { q: gl.createQuery(), on: false, n: 0, s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), roof: false };
+    A.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: MIR.roof.depthTexture }, p: { value: new THREE.Vector4() } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;uniform vec4 p;void main(){if(p.z-texture2D(t,p.xy).r*p.w<=0.)discard;gl_FragColor=vec4(1.);}' });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), A.m); o.frustumCulled = false; o.onBeforeRender = () => gl.beginQuery(gl.ANY_SAMPLES_PASSED, A.q); o.onAfterRender = () => { gl.endQuery(gl.ANY_SAMPLES_PASSED); A.on = true; }; A.s.add(o); }
+  if (A.on) { if (gl.getQueryParameter(A.q, gl.QUERY_RESULT_AVAILABLE)) { A.roof = !!gl.getQueryParameter(A.q, gl.QUERY_RESULT); A.on = false; } }
+  else if (++A.n % 6 === 0 && MIR.g.o.z) { const o = MIR.g.o; A.m.uniforms.p.value.set((player.x - o.x) / (2 * MIR.R) + .5, .5 - (player.z - o.y) / (2 * MIR.R), o.w - player.feet - 2.5, MIR.DEEP); const old = renderer.getRenderTarget(); renderer.setRenderTarget(A.rt); renderer.render(A.s, A.c); renderer.setRenderTarget(old); }
+  return A.roof;
+}
 function mirrorIndoors() { // is there a roof over the walker? Looked up in the last picture from above
-  const t = MIR.tops; if (!t || flying) return false; const i = Math.floor(((player.x - t.x) / (2 * MIR.R) + .5) * 512) - 192, v = (player.z - t.z) / (2 * MIR.R), j = Math.floor(((WEBGPU ? v : -v) + .5) * 512) - 192;
+  if (!WEBGPU) return !flying && mirrorAsk(); const t = MIR.tops; if (!t || flying) return false; const i = Math.floor(((player.x - t.x) / (2 * MIR.R) + .5) * 512) - 192, v = (player.z - t.z) / (2 * MIR.R), j = Math.floor(((WEBGPU ? v : -v) + .5) * 512) - 192;
   return i >= 0 && j >= 0 && i < 128 && j < 128 ? t.y - (1 - t.d[(j * 128 + i) * 4] / 255) * MIR.DEEP > player.feet + 2.5 : false;
 }
 function mirrorAdmit(C, hide) { // a new block brings materials whose shaders do not exist yet for this target: two more per picture, so a frame never waits for all of them
@@ -153,7 +163,7 @@ function mirrorAdmit(C, hide) { // a new block brings materials whose shaders do
 }
 function mirrorAbove(feet) {
   const old = renderer.getRenderTarget(), auto = sun.shadow.autoUpdate, need = sun.shadow.needsUpdate, om = WEBGPU ? renderer.getMRT() : null, g = VEG.ground.visible, w = WATER.group.visible; sun.shadow.autoUpdate = sun.shadow.needsUpdate = false; VEG.ground.visible = WATER.group.visible = false; if (WEBGPU) renderer.setMRT(null);
-  mirrorRoof(feet); renderer.setRenderTarget(old); if (WEBGPU) renderer.setMRT(om); sun.shadow.autoUpdate = auto; sun.shadow.needsUpdate = need; VEG.ground.visible = g; WATER.group.visible = w;
+  for (const o of OCC.gone) o.visible = true; mirrorRoof(feet); for (const o of OCC.gone) o.visible = false; renderer.setRenderTarget(old); if (WEBGPU) renderer.setMRT(om); sun.shadow.autoUpdate = auto; sun.shadow.needsUpdate = need; VEG.ground.visible = g; WATER.group.visible = w;
 }
 function updateMirror() {
   MIR.frame++; const g = MIR.g, feet = flying ? H(player.x, player.z) : player.feet, alt = camera.position.y - feet, wet = STREET[FXS.street], k = clamp((40 - alt) / 15, 0, 1); MIR.drew = false;
@@ -169,7 +179,7 @@ function updateMirror() {
   q.set((Math.sign(v.x) + E[8]) / E[0], (Math.sign(v.y) + E[9]) / E[5], -1, (1 + E[10]) / E[14]); v.multiplyScalar((WEBGPU ? 1 : 2) / v.dot(q)); E[2] = v.x; E[6] = v.y; E[10] = WEBGPU ? v.z : v.z + 1; E[14] = v.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   mirrorSet(0); const old = renderer.getRenderTarget(), auto = sun.shadow.autoUpdate, need = sun.shadow.needsUpdate, om = WEBGPU ? renderer.getMRT() : null, hide = o => { if (o && o.visible) { _mi.hid.push(o); o.visible = false; } };
   sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = false; if (WEBGPU) renderer.setMRT(null);
-  hide(VEG.ground); hide(WATER.group); hide(beam); const far = [0, 90, 130, 180][MIR.q]; for (const C of chunks.values()) { const x = C.cx * CH, z = C.cz * CH; if (Math.hypot(Math.max(x - p.x, 0, p.x - x - CH), Math.max(z - p.z, 0, p.z - z - CH)) > far) hide(C.group); else if (C.mir !== C.group.children.length) mirrorAdmit(C, hide); }
+  hide(VEG.ground); hide(WATER.group); hide(beam); const far = [0, 90, 130, 180][MIR.q]; for (const C of chunks.values()) { const x = C.cx * CH, z = C.cz * CH; if (Math.hypot(Math.max(x - p.x, 0, p.x - x - CH), Math.max(z - p.z, 0, p.z - z - CH)) > far) hide(C.group); else if (C.group.visible && C.mir !== C.group.children.length) mirrorAdmit(C, hide); }
   if (WEBGPU) renderer.setMRT(MIR.mrt ||= WATER.mrt || TX.mrt({ output: TX.output }));
   renderer.setRenderTarget(MIR.rt); renderer.clear(); renderer.render(scene, c); if (WEBGPU) renderer.setMRT(null); mirrorCopy();
   renderer.setRenderTarget(old); if (WEBGPU) renderer.setMRT(om); for (const o of _mi.hid) o.visible = true; _mi.hid.length = 0; sun.shadow.autoUpdate = auto; sun.shadow.needsUpdate = need;

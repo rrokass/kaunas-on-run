@@ -112,7 +112,7 @@ function waveTownFlags(t){ // every flag asks for the wind where it stands, the 
     if(t){
       if(!flagShown(flag))continue;
       const e=flag.matrixWorld.elements,far=Math.hypot(camera.position.x-e[12],camera.position.y-e[13],camera.position.z-e[14]);
-      if(far>FLAG_FAR||far>260&&(flagTick+k)%(far>700?4:2))continue; // far cloth moves on every second or fourth frame
+      if(far>FLAG_FAR||!flagSeen(e,far,width)||far>260&&(flagTick+k)%(far>700?4:2))continue; // far cloth moves on every second or fourth frame
       const W=EU.wind.value;
       gust=clamp(.38+.55*windAt(e[12],e[14])+.35*(W.z-.35)+.1*Math.sin(t*1.14+phase)+.07*Math.sin(t*2.39+phase*2),.16,1);
       if(!wall){ // turn the cloth down the wind; the pole's group may itself be turned

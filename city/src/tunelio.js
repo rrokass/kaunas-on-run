@@ -21,11 +21,11 @@ function tnGrade(x, z, h) { // one level across the whole street, then an even s
 const tnNear = () => !(G.x1 < 2990 || G.x0 > 4540 || G.z1 < -110 || G.z0 > 1090);
 const tnZone = (x, z, m = 0) => { if (!tnBox(x, z) || !MT_.q(x, z) || MT_.out > .5) return false; const s = MT_.s, e = MT_.d < 0 ? -1 : 1, a = Math.abs(MT_.d); if (a < tnO(s, e) + m || tnLot(s, MT_.d, m)) return true; const p = tnPath(s, e); return !!p && (a < p.p(s) + p.h + m && (p.p(s) < 18 || a > p.p(s) - p.h - m || a < tnO(s, e) + 1.6)); };
 const tnTrim = (data, key) => trimWays(data, key, tnBox, tnZone, 'Tunelio g.', [2990, 4540, -110, 1090]), dsTrim = (data, key) => trimWays(data, key, dsBox, dsZone, null, [3438, 3690, 146, 340]);
-function trimWays(data, key, box, zone, drop, [bx0, bx1, bz0, bz1]) { // the mapped lines give way to this model; driveways and side streets end at its edge
-  const [i, j] = key.split('_').map(Number), x0 = i * CH, z0 = j * CH; if (x0 > bx1 || x0 + CH < bx0 || z0 > bz1 || z0 + CH < bz0) return data; const r = [];
+function* trimWays(data, key, box, zone, drop, [bx0, bx1, bz0, bz1]) { // the mapped lines give way to this model; driveways and side streets end at its edge
+  const [i, j] = key.split('_').map(Number), x0 = i * CH, z0 = j * CH; if (x0 > bx1 || x0 + CH < bx0 || z0 > bz1 || z0 + CH < bz0) return data; const r = []; let work = 0;
   for (const w of data.r) { const [l, , k, name, br] = w, n = l.length; let near = false; for (let p = 0; p < n && !near; p += 2) near = box(l[p] / 10, l[p + 1] / 10, 200); if (br || !near || k === 7) { r.push(w); continue; } if (drop && name === drop) continue;
     let cur = null, cut = false; const parts = []; for (let p = 0; p < n - 2; p += 2) { const ax = l[p] / 10, az = l[p + 1] / 10, bx = l[p + 2] / 10, bz = l[p + 3] / 10, N = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .5)); let last = null;
-      for (let q = p ? 1 : 0; q <= N; q++) { const X = ax + (bx - ax) * q / N, Z = az + (bz - az) * q / N; if (zone(X, Z)) { if (cur && last) cur.push(...last); cur = null; cut = true; last = null; } else { const v = [Math.round(X * 10), Math.round(Z * 10)]; if (!cur) { parts.push(cur = [...v]); last = null; } else if (q === N) { cur.push(...v); last = null; } else last = v; } } }
+      for (let q = p ? 1 : 0; q <= N; q++) { if (++work % 60 === 0) yield; const X = ax + (bx - ax) * q / N, Z = az + (bz - az) * q / N; if (zone(X, Z)) { if (cur && last) cur.push(...last); cur = null; cut = true; last = null; } else { const v = [Math.round(X * 10), Math.round(Z * 10)]; if (!cur) { parts.push(cur = [...v]); last = null; } else if (q === N) { cur.push(...v); last = null; } else last = v; } } }
     if (!cut) { r.push(w); continue; } for (const q of parts) { let L = 0; for (let p = 0; p < q.length - 2; p += 2) L += Math.hypot(q[p + 2] - q[p], q[p + 3] - q[p + 1]); if (L > 25) r.push([q, ...w.slice(1)]); } }
   return { ...data, r };
 }

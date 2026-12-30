@@ -23,6 +23,8 @@ async function exercise(withWorker){
     slice('let residentKeys=', 'function skyline()')+`
     // The real step by step builder (src/slices.js) around a stand-in for the block itself.
     var window={},D={},scene={},TGT=scene,G={},held=0;const idle={job:null,jobs:[]},MT=idle,BL=idle,MDB=idle,ST=idle,NSG=idle,PAINT={q:[]},setG=()=>{},dsWarm=()=>{};
+    const TURN={n:0,used:false,wait:false};
+    function streamTurn(near) { if (!near && TURN.wait && TURN.n & 1) { TURN.wait = false; return false; } return TURN.used = true; } // as in src/speed.js
     function* groundSteps(){yield;return{geometry:{dispose(){}}}}
     function* chunkSteps(key,lite,level){
       const [cx,cz]=key.split('_').map(Number);CK={key};TGT=CK;const b=chunkData(key).b.length;D={key};

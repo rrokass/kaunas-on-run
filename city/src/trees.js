@@ -340,7 +340,7 @@ function buildTrees(level = 0) {
       if (far) { const pi = speciesAt(px, pz, kind, dn, false); put(px, pz, pi === 'pine' || pi === 'spruce' ? 'pinery' : 'grove', 1, 0); continue; }
       if (kind === 18 ? q > .30 || inPaved(px, pz) : kind === 11 || kind === 6 ? q > .3 : kind === 4 ? glade < .26 : kind === 1 && glade < .12) continue;
       const wet = kind !== 1 && wetAt(px, pz); put(px, pz, kind === 6 ? 'bush' : speciesAt(px, pz, kind, dn, wet), kind === 6 ? 1.4 : kind === 18 ? .72 : 1);
-      if (!level || level === 1) if (kind === 1 && q < .34) P.add(px + 2.6, pz + 1.7, q < .29 ? 'bush' : q < .315 ? 'log' : 'rock', q < .29 ? .8 : 1); } }
+      if (!level || level === 1) if (kind === 1 && q < .34 && !krAt(px + 2.6, pz + 1.7)) P.add(px + 2.6, pz + 1.7, q < .29 ? 'bush' : q < .315 ? 'log' : 'rock', q < .29 ? .8 : 1); } }
   if (level < 2) { // shrubs in yards and along the water, reeds, boulders and driftwood on the natural banks
     for (let x = G.x0; x < G.x1; x += 2) for (let z = G.z0; z < G.z1; z += 2) { const w = water(x, z); const q = ih(x, z, 211); if (w > .02 && w < .62) { if (at(x, z) === -1 && w < .2 || inVytBridge(x, z) || mpWall(x, z) || !treeClear(x, z) || Math.abs(x - 83) < 60 && z > 440 && z < 480) continue; const patch = vnoise(x / 34, z / 34, 512, 157), px = x + (q - .5) * 1.7, pz = z + (ih(x, z, 212) - .5) * 1.7, urban = inPaved(x, z);
           if (w > .26 && patch > .50 && !urban && q < .62) P.add(px, pz, 'reed', .8 + .35 * patch); else if (w > .16 && w < .42 && q > (urban ? .55 : .84)) P.add(px, pz, 'rock', urban ? .7 : .9); else if (w < .2 && q < .022 && !urban) P.add(px, pz, 'log'); else if (w < .16 && !urban && q > .05 && q < .13 && patch > .3) P.add(px, pz, 'bush', 1.15); }

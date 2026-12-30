@@ -88,10 +88,12 @@ function normalRect(hc, k) { // height canvas -> normal map, any size, wrapping
 }
 // Builders that work beside the game (jobStep) get their canvases at once and the painting is done after them, one piece in every picture.
 const PAINT = { lazy: false, q: [], slow: [] };
-function jobStep(it, name) { const t0 = performance.now(); try { if (PAINT.q.length) { PAINT.q.shift()(); return { done: false }; } PAINT.lazy = true; return it.next(); } finally { PAINT.lazy = false; if (window.__W && performance.now() - t0 > 14) PAINT.slow.push([name, PAINT.q.length, Math.round(performance.now() - t0)]); } }
+function jobStep(it, name) { const t0 = performance.now(); try { if (PAINT.q.length) { paintStep(); return { done: false }; } PAINT.lazy = true; return it.next(); } finally { PAINT.lazy = false; if (window.__W && performance.now() - t0 > 14) PAINT.slow.push([name, PAINT.q.length, Math.round(performance.now() - t0)]); } }
 const paintLater = f => { if (!SLICE.on) return f(); const p = PAINT.lazy; PAINT.lazy = true; try { return f(); } finally { PAINT.lazy = p; } }; // inside a block that is built beside the game
+MATF.f = paintLater;
 if (window.__W) window.__paint = () => PAINT;
 const GREY = Array.from({ length: 256 }, (_, i) => 'rgb(' + i + ',' + i + ',' + i + ')'), greyOf = v => GREY[v < 0 ? 0 : v > 255 ? 255 : Math.round(v)] || GREY[0]; let paintDirt = null;
+const paintDirtOf = () => paintDirt ||= field(256, (u, v, x, y) => { const n = 200 + fbm(u * 8, v * 8, 8, 4, 41) * 55; return [n, n, n - 4]; });
 // t = [colour, height 0-255, roughness 0-255]
 function paintSet(wM, hM, ppm, draw, k = 3) {
   const W = Math.round(wM * ppm), Hh = Math.round(hM * ppm), out = {};
@@ -102,9 +104,9 @@ function paintSet(wM, hM, ppm, draw, k = 3) {
     draw(g, F, mode); });
   }
   jobs.push(() => { const g = out.a.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.18; g.globalCompositeOperation = 'multiply';
-  g.drawImage(paintDirt ||= field(256, (u, v, x, y) => { const n = 200 + fbm(u * 8, v * 8, 8, 4, 41) * 55; return [n, n, n - 4]; }), 0, 0, W, Hh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
+  g.drawImage(paintDirtOf(), 0, 0, W, Hh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
   if (!PAINT.lazy) { for (const f of jobs) f(); return { a: out.a, n: normalRect(out.h, k), r: out.r, h: out.h }; }
-  const n = cv(W, Hh); jobs.push(() => { n.getContext('2d').drawImage(normalRect(out.h, k), 0, 0); for (const c of [out.a, n, out.r, out.h]) for (const t of c.paints || []) t.needsUpdate = true; }); PAINT.q.push(...jobs); return { a: out.a, n, r: out.r, h: out.h };
+  const n = cv(W, Hh); jobs.push(() => { n.getContext('2d').drawImage(normalRect(out.h, k), 0, 0); for (const c of [out.a, n, out.r, out.h]) for (const t of c.paints || []) t.needsUpdate = true; }); if (PW.w) paintAway(out, n, W, Hh, ppm, draw, k, jobs); else PAINT.q.push(...jobs); return { a: out.a, n, r: out.r, h: out.h };
 }
 function setTex(s, rx = 1, ry = 1) { const f = (c, srgb) => { const t = tex(c, srgb); if (PAINT.lazy) (c.paints ||= []).push(t); t.repeat.set(rx, ry); return t; }; return { map: f(s.a, true), normal: f(s.n, false), rough: f(s.r, false), height: s.h ? f(s.h, false) : null }; }
 const PLS = ['#efece4', 150, 205], RAI = ['#f7f5ef', 205, 195], DEEP = ['#d8d3c8', 95, 215], GLS = ['#29323a', 35, 40], FRM = ['#f9f7f2', 220, 185], LAT = ['#b9b3a7', 80, 225], DARK = ['#62676c', 120, 170];

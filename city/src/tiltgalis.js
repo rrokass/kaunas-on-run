@@ -32,6 +32,26 @@ function vjGrade(x, z, h0) { // the ground under it, and an even bank around it
   return h + (g - h) * (1 - mpStep(.3, 8, sd)) * (1 - mpStep(VJ.arm - 10, VJ.arm, t));
 }
 function vjFloor(x, z) { if (x < VJ.x0 || x > VJ.x1 || z < VJ.z0 || z > VJ.z1) return -1e9; for (const [P, m] of vjSet().polys) if (vjIn(P, x, z)) return (m === 2 ? vjWalk(x, z) : vjJ(x, z) + .005); return -1e9; }
+if (window.__W) window.__vj = { set: vjSet, walk: (x, z) => vjWalk(x, z), y: t => vjY(t), nat: (x, z) => vjNat(x, z), h0: (x, z) => H0(x, z), krS: (x, z) => krRS(x, z), kr: (x, z) => krSurf(x, z), g: (x, z) => H(x, z) };
+// ---- from the western pavement to the wall of the church garden: slabs along the wall, cobbles between them and the pavement. One height for both: that of the pavement at its edge, that of the wall at the wall ----
+// S: points along the wall { w: on the wall, n: away from it, e: width of the slabs, t: distance to the edge of the pavement (0: none there), q: metres from the first one with cobbles }
+function vjSideSet() {
+  if (VJ.side) return VJ.side; const V = vjSet(), O = V.polys[2][0].slice(V.kw.length), P = [...KR_RW.slice(1, 8), [78.7, 250]], N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return i === P.length - 1 ? [1, 0] : [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), S = []; VJ.sideO = O; let q = 0;
+  for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), n = 2 * Math.ceil(l / 1.3); for (let j = i > 1 ? 1 : 0; j <= n; j++) { const f = j / n, m = (u, v) => u + (v - u) * f, w = [m(P[i - 1][0], P[i][0]), m(P[i - 1][1], P[i][1])], x = m(N[i - 1][0], N[i][0]), z = m(N[i - 1][1], N[i][1]), h = Math.hypot(x, z), d = [x / h, z / h]; let t = 0; for (let c = 1; c < O.length; c++) { const [ax, az] = O[c - 1], ux = O[c][0] - ax, uz = O[c][1] - az, D = d[0] * uz - d[1] * ux; if (Math.abs(D) < 1e-9) continue; const X = ax - w[0], Z = az - w[1], r = (X * uz - Z * ux) / D, g = (X * d[1] - Z * d[0]) / D; if (r > .1 && r < 12 && g >= -1e-6 && g <= 1 + 1e-6 && (!t || r < t)) t = r; }
+      if (!t && w[1] > 246) t = .7; S.push({ w, n: d, t, e: t ? (t < 3.5 ? t : 3.2) : 3.2, q: t ? q : 0 }); if (t) q += l / n; } }
+  return VJ.side = S;
+}
+const vjSideAt = (p, d) => [p.w[0] + p.n[0] * d, p.w[1] + p.n[1] * d];
+function vjSideY(x, z) { const h = krRS(x, z), k = krS(60, 64.5, x); if (!k) return h; vjSideSet(); const D = L => { let d = 1e9; for (let i = 1; i < L.length; i++) d = Math.min(d, ozSegD(x, z, L[i - 1], L[i])); return d; }, o = D(VJ.sideO), w = D(KR_RW), v = vjWalk(x, z); return h + (v + (h - v) * o / (o + w + 1e-6) - h) * k; }
+function vjSidePieces(add) { // for walking and for the ground under it
+  const S = vjSideSet(); for (let i = 2; i < S.length; i += 2) { const a = S[i - 2], b = S[i]; add('none', [a.w, b.w, vjSideAt(b, b.e), vjSideAt(a, a.e)], vjSideY, { sd: 1 }); if (a.t && b.t && a.q > 1.2 && (a.t > a.e || b.t > b.e)) { const P = [vjSideAt(a, a.e), vjSideAt(b, b.e), ...(b.t > b.e ? [vjSideAt(b, b.t)] : []), ...(a.t > a.e ? [vjSideAt(a, a.t)] : [])]; add('none', P, vjSideY, { sd: 1 }); } }
+}
+function vjSideDraw(cob, slab) {
+  const S = vjSideSet(), put = (o, A, B, C, D) => { const t = (a, b, c) => { const n = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (Math.abs(n) > 1e-7) o.push(...a, ...(n > 0 ? [...b, ...c] : [...c, ...b])); }; t(A, B, C); t(A, C, D); }, V = (p, d, y = 0) => { const [x, z] = vjSideAt(p, d); return [x, vjSideY(x, z) + y, z]; };
+  for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], n = 5; for (let j = 0; j < n; j++) put(slab, V(a, a.e * j / n), V(b, b.e * j / n), V(b, b.e * (j + 1) / n), V(a, a.e * (j + 1) / n));
+    if (!a.t || !b.t) continue; const at = p => p.t - p.e, sink = p => -.35 * (1 - krS(0, 1.8, p.q)), m = Math.max(1, Math.ceil(Math.max(at(a), at(b)) / .8)); if (at(a) + at(b) > .01) for (let j = 0; j < m; j++) { const v = (p, k) => V(p, p.e + at(p) * k / m, sink(p)); put(cob, v(a, j), v(b, j), v(b, j + 1), v(a, j + 1)); }
+    const u = p => { const e = V(p, p.t, sink(p)), [x, z] = vjSideAt(p, p.t + .3); return [x, e[1] - .2, z]; }; put(at(a) + at(b) > .01 ? cob : slab, V(a, a.t, sink(a)), V(b, b.t, sink(b)), u(b), u(a)); }
+}
 function buildVytJunction(add, corM, markM) {
   vjSet(); const geo = (p, s) => { const g = new THREE.BufferGeometry(), uv = []; for (let i = 0; i < p.length; i += 3) uv.push(p[i] / s, p[i + 2] / s); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
   const half = (P, k, c, s) => { const o = []; for (let i = 0; i < P.length; i++) { const A = P[i], B = P[(i + 1) % P.length], a = (A[k] - c) * s, b = (B[k] - c) * s; if (a >= 0) o.push(A); if (a >= 0 !== b >= 0) { const t = a / (a - b); o.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } return o; };
@@ -40,8 +60,7 @@ function buildVytJunction(add, corM, markM) {
   const G = 1.5, fill = (P, y) => { const out = [], T3 = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(...p)), []); for (const t of T3) { const Q = t.map(i => P[i]), X = Q.map(p => p[0]); for (let i = Math.floor(Math.min(...X) / G); i * G < Math.max(...X); i++) { const C = half(half(Q, 0, i * G, 1), 0, (i + 1) * G, -1); if (C.length < 3) continue; const Z = C.map(p => p[1]); for (let j = Math.floor(Math.min(...Z) / G); j * G < Math.max(...Z); j++) { const D = half(half(C, 1, j * G, 1), 1, (j + 1) * G, -1); for (let k = 2; k < D.length; k++) tri(out, D[0], D[k - 1], D[k], y); } } } return out; };
   const mat = [T.asphalt, T.cobble, T.tiles], M = mat.map(t => new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.rough, normalMap: t.normal, roughness: 1, metalness: 0 })), all = [[], [], []];
   for (const [P, m] of VJ.polys) { const o = fill(P, (x, z) => (m === 2 ? vjWalk(x, z) : vjJ(x, z) + .005)); for (let i = 0; i < o.length; i += 9000) all[m].push(...o.slice(i, i + 9000)); }
-  // cobbles from the western pavement to the footpath by the church: the square's own paving is too coarse for the bend of the ground there
-  all[1].push(...fill([...vjOff(VJ.kw.filter(p => p[1] < 240), .25 - VJ.walk), [63.2, 228.6], [69.6, 231.2], [76.5, 235.8]], (x, z) => H0(x, z) + .1));
+  vjSideDraw(all[1], all[2]);
   all.forEach((p, m) => add(geo(p, mat[m].scale), M[m], false));
   const K = [], q = (a, b, c, d) => K.push(...a, ...b, ...c, ...c, ...b, ...d); for (const [L, f] of [[VJ.kw, -1], [VJ.kn, 1], [VJ.ke, 1]]) { const I = vjOff(L, .15 * f); for (let i = 1; i < L.length; i++) { const P = [L[i - 1], L[i], I[i - 1], I[i]], v = (p, e) => [p[0], (e ? vjWalk(...p) + .004 : vjJ(...p) - .05), p[1]]; q(v(P[0], 0), v(P[1], 0), v(P[0], 1), v(P[1], 1)); q(v(P[0], 1), v(P[1], 1), v(P[2], 1), v(P[3], 1)); } }
   add(geo(K, 2), corM, false);

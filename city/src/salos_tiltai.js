@@ -91,7 +91,7 @@ function nsMats() {
     return { conc, plate, asph, slab: mpMats().slabM, paint, soff, poolv, led, pool: L.pool, steel: std({ roughness: .42, metalness: .62 }), dark: std({ roughness: .55, metalness: .45 }), white: std({ roughness: .4, metalness: .12 }), rock: tx({ map: conc.map, normal: conc.normalMap, rough: conc.roughnessMap }), haze: std({ transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide, roughness: .5, metalness: .5 }), flat: new Set(['paint', 'poolv', 'pool', 'led', 'haze', 'plate', 'asph']) };
   });
 }
-function nsNight(n) { raNight(n); if (!nsSeen) return; const M = nsMats(); M.led.emissiveIntensity = 2.4 * n; M.soff.emissive.setRGB(.42 - .28 * n, .4 - .35 * n, .37 + .3 * n); M.soff.emissiveIntensity = .2 - .06 * n; M.poolv.color.setRGB(2.4 * n, 1.1 * n, 6 * n); }
+function nsNight(n) { raNight(n); if (!nsSeen) return; const M = nsMats(); M.led.emissiveIntensity = 2.4 * n; M.soff.emissive.setRGB(.42 - .28 * n, .4 - .35 * n, .37 + .3 * n); M.soff.emissiveIntensity = .2 - .06 * n; M.poolv.color.setRGB(2.4 * n, 1.1 * n, 6 * n); M.poolv.visible = n > .004; }
 
 // ---------- building kit ----------
 class NsKit extends LaKit {
@@ -205,7 +205,7 @@ const NSG = { g: {}, jobs: [], pend: null }, NS_MAKE = { A: nsBuildA, M: nsBuild
 function* nsMake(B, R) { const M = nsMats(); yield; const K = new NsKit(), N = new NsKit(), Z = new NsKit(); yield* NS_MAKE[B.id](B, K, N, Z); const G0 = new THREE.Group(), D = new THREE.Group(), E = new THREE.Group(); K.flush(M, G0); yield; N.flush(M, D); Z.flush(M, E); R.add(G0, D, E); R.userData.near = D; R.userData.far = E; R.traverse(o => { if (o.geometry) { o.geometry.userData.keep = true; if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } } }); }
 function placeSala() { if (CK.level > 2) return; for (const B of nsB()) { if (!inChunk(...B.c)) continue; let R = NSG.g[B.id]; if (!R) { R = NSG.g[B.id] = new THREE.Group(); R.name = B.name; NSG.jobs.push(nsMake(B, R)); } TGT.add(R); } raPlace(); }
 function nsAnimate(t) {
-  if (NSG.jobs.length) { const t0 = performance.now(), ms = NSG.pend ? 60 : 6; while (NSG.jobs.length && performance.now() - t0 < ms) if (jobStep(NSG.jobs[0], 'NSG.jobs[0]').done) NSG.jobs.shift(); }
+  if (NSG.jobs.length && myTurn(NSG.pend)) { const t0 = performance.now(), ms = NSG.pend ? 60 : 6; while (NSG.jobs.length && performance.now() - t0 < ms) if (jobStep(NSG.jobs[0], 'NSG.jobs[0]').done) NSG.jobs.shift(); }
   for (const B of nsB()) { const R = NSG.g[B.id]; if (!R || !R.parent || !R.userData.near) continue; const [u, v] = B.uv(camera.position.x, camera.position.z), d = Math.hypot(Math.max(-u, u - B.L, 0), v, Math.max(0, camera.position.y - 40)); R.userData.near.visible = d < 210; R.userData.far.visible = d >= 210; }
   raAnimate(t);
 }
