@@ -61,11 +61,12 @@ function turnShaders() {
   const N = renderer._nodes, make = N.getForRender, draw = renderer._renderObjectDirect;
   N.getForRender = function (ro, y = null) {
     if (y !== null || this.get(ro).nodeBuilderState !== undefined || this.nodeBuilderCache.has(this.getForRenderCacheKey(ro))) return make.call(this, ro, y);
-    const main = ro.camera === camera, free = !WARM.open || WATER.warm || STX.free || ro.scene !== scene || ro.material.userData.own;
+    const main = ro.camera === camera, free = STX.top !== ro.object || !WARM.open || WATER.warm || STX.free || ro.scene !== scene || ro.material.userData.own;
     if (!free && STX.on && (STX.spent > (performance.now() < WARM.all ? 9 : STX.ms) || !main && STX.owed)) { STX.late++; if (main) STX.main++; throw STX.wait; }
     const t = performance.now(), r = make.call(this, ro, y), d = performance.now() - t; STX.spent += d; STX.n++; STX.all += d; if (WARM.open && STX.log.length < 600) STX.log.push([Math.round(t), +d.toFixed(1), main ? 'main' : ro.camera.type, ro.material.type, ro.material.name || ro.object.name || ro.object.parent?.name || '', ro.object.isInstancedMesh ? 'I' : ro.object.isBatchedMesh ? 'B' : '']); return r;
   };
-  const f = function (...a) { try { return draw.apply(this, a); } catch (e) { if (e !== STX.wait) throw e; } };
+  // only an object whose drawing is caught right here may be put off: thrown from anywhere else, the note went through the whole picture and the game stood still for good
+  const f = function (...a) { const was = STX.top; STX.top = a[0]; try { return draw.apply(this, a); } catch (e) { if (e !== STX.wait) throw e; } finally { STX.top = was; } };
   if (renderer._handleObjectFunction === draw) renderer._handleObjectFunction = f; renderer._renderObjectDirect = f;
 }
 function warmGPU() { // WebGPU: new materials come in one per picture, and the pipeline of anything in the city is made in the background: until it is ready that object is left out.
