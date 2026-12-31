@@ -20,11 +20,19 @@ if (MIR.q) {
 function noMirror(m) { // ground that drinks the water: lawns, soil, the far landscape
   m.userData.noMirror = true; if (!WEBGPU) (m.defines ||= {}).NO_MIRROR = ''; else { const k = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k() + '|dry'; } return m;
 }
+// Where the puddles lie, worked out on the processor too: the wheels and feet have to know. The same sums as mirH, mirV and mirWet below and wgPud on WebGPU.
+const pudH = (i, j) => { let x = (i - Math.floor(i / 256) * 256) * .1031, y = (j - Math.floor(j / 256) * 256) * .1030; x -= Math.floor(x); y -= Math.floor(y); const d = x * (y + 33.33) + y * (x + 33.33); x += d; y += d; const v = (x + y) * x; return v - Math.floor(v); };
+const pudV = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = pudH(i, j), b = pudH(i, j + 1); return (a + (pudH(i + 1, j) - a) * u) * (1 - v) + (b + (pudH(i + 1, j + 1) - b) * u) * v; };
+function puddleAt(x, z) { // 0 none .. 1 water; slope, lawn and roofs are asked by the caller
+  const w = MIR.q ? STREET[FXS.street] || 0 : 0; if (w < .01) return 0; const q = pudV(x * .17, z * .17) * .58 + pudV(x * .61 + 3.7, z * .61 + 3.7) * .30 + pudV(x * 2.3, z * 2.3) * .12, t = clamp((q - .86 + .5 * w) / .05, 0, 1); return t * t * (3 - 2 * t);
+}
+const wgPud = WEBGPU ? (() => { const T = TX, h = p0 => { const p = T.fract(p0.sub(T.floor(p0.div(256)).mul(256)).mul(T.vec2(.1031, .1030))).toVar(); p.addAssign(T.dot(p, p.yx.add(33.33))); return T.fract(p.x.add(p.y).mul(p.x)); };
+  return T.Fn(([p]) => { const i = T.floor(p).toVar(), f0 = T.fract(p).toVar(), f = f0.mul(f0).mul(T.float(3).sub(f0.mul(2))).toVar(); return T.mix(T.mix(h(i), h(i.add(T.vec2(1, 0))), f.x), T.mix(h(i.add(T.vec2(0, 1))), h(i.add(T.vec2(1, 1))), f.x), f.y); }); })() : null;
 const mirrorPars = !MIR.q ? '' : `
 #if defined(STANDARD) && !defined(NO_MIRROR) && !defined(USE_ALPHATEST) && !defined(ALPHA_TO_COVERAGE)
  #define USE_MIRROR
  uniform sampler2D mirT[1]; uniform highp sampler2D mirR[1]; uniform mat4 mirM; uniform vec4 mirN, mirP, mirO;
- float mirH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float mirH(vec2 p){p-=floor(p/256.)*256.;p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  uniform sampler2D ripT[1]; uniform vec4 ripP; ${ripGLSL('ripT[0]', 'ripP')}
  vec4 mWet = vec4(0.); // how flat the street is here, puddle, film of water, open to the sky
  float mirV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mirH(i),mirH(i+vec2(1,0)),f.x),mix(mirH(i+vec2(0,1)),mirH(i+1.),f.x),f.y);}
@@ -79,7 +87,7 @@ const WETN = WEBGPU && MIR.q ? (() => { const T = TX, U = MIR.u, P = T.positionW
     const flat = T.smoothstep(.94, .985, T.dot(G, N.xyz)).mul(T.float(1).sub(T.smoothstep(tol.mul(.6), tol, H0.abs()))).mul(T.float(1).sub(T.smoothstep(70, 120, D))).mul(U.p.w).toVar();
     T.If(flat.greaterThan(.003), () => { const r = P.xz.sub(U.o.xy).div(U.o.z.mul(2)).add(.5).toVar(), open = T.float(1).toVar();
       T.If(r.x.greaterThan(0).and(r.y.greaterThan(0)).and(r.x.lessThan(1)).and(r.y.lessThan(1)), () => { open.assign(T.float(1).sub(T.smoothstep(.5, 1.5, U.o.w.sub(T.textureLoad(MIR.roof.depthTexture, T.ivec2(r.mul(512))).r.mul(MIR.DEEP)).sub(P.y)))); });
-      const w = U.p.x.mul(open).toVar(), n = wgNoise.n, q = n(P.xz.mul(.17)).mul(.58).add(n(P.xz.mul(.61).add(3.7)).mul(.30)).add(n(P.xz.mul(2.3)).mul(.12)).toVar(), t = T.mix(.86, .36, w);
+      const w = U.p.x.mul(open).toVar(), n = wgPud, q = n(P.xz.mul(.17)).mul(.58).add(n(P.xz.mul(.61).add(3.7)).mul(.30)).add(n(P.xz.mul(2.3)).mul(.12)).toVar(), t = T.mix(.86, .36, w);
       const dc = T.diffuseColor, soak = T.float(1).sub(T.smoothstep(1.35, 1.7, dc.g.div(T.max(dc.b, 1e-3))).mul(T.smoothstep(.8, .95, dc.g.div(T.max(dc.r, 1e-3))))).toVar();
       o.assign(T.vec4(flat, T.smoothstep(t, t.add(.05), q).mul(T.step(.01, w)).mul(T.smoothstep(.9982, .9994, G.y)).mul(soak), T.smoothstep(.05, .9, w).mul(q.mul(.45).add(.55)).mul(soak), open)); }); }); return o; })().toVar(); })() : null;
 if (WETN) { // the material steps of three that the wet street changes: see the GLSL above

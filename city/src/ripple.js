@@ -1,6 +1,6 @@
-// --- ripple simulation: a real wave equation on a square of water that travels with the walker. Feet, wheels, rain, feeding fish and the current at the bridge piers push the surface;
+// --- ripple simulation: a real wave equation on a square of water that travels with the walker. Rain, feeding fish and the current at the bridge piers push the surface; feet and wheels do not, they splash (plume.js);
 // the rings spread, cross each other and die away. The river and every puddle read the slope of the same field, on WebGL and on WebGPU. (The two fountains have wave tanks of their own.) ---
-const RIP = { q: quality.ripples, N: [0, 192, 256, 384][quality.ripples], L: [0, 24, 32, 40][quality.ripples], g: { p: { x: .025, y: 0, z: 0, w: 0 }, t: { 0: null, length: 1 } }, on: 0, calm: 1e9, debt: 0, fish: 2, made: 0, ms: 0, top: 0, wheel: new Map(), FULL: .5 };
+const RIP = { q: quality.ripples, N: [0, 192, 256, 384][quality.ripples], L: [0, 24, 32, 40][quality.ripples], g: { p: { x: .025, y: 0, z: 0, w: 0 }, t: { 0: null, length: 1 } }, on: 0, calm: 1e9, debt: 0, fish: 2, made: 0, ms: 0, top: 0, FULL: .5 };
 RIP.u = WEBGPU ? TX.uniform(new THREE.Vector4(.025, 0, 0, 0)).setGroup(TX.renderGroup) : null;
 { const N = Math.max(4, RIP.N); RIP.dx = RIP.L / N || 1; RIP.h = new Float32Array(N * N); RIP.o = new Float32Array(N * N); RIP.d = new Uint8Array(N * N * 2).fill(128); const t = RIP.tex = new THREE.DataTexture(RIP.d, N, N, THREE.RGFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; RIP.g.t[0] = t; } // slopes, stored as signed square roots
 // The field is stored modulo its size, so it never has to be moved: a place in the world always has the same cell.
@@ -44,7 +44,7 @@ function rainSky(on) { // rain falls from a closed sky; the earlier weather come
   if (on === !!RAIN.was) return; if (on) { RAIN.was = ENV.atmo; ENV.a = ATMO.Overcast; } else { ENV.a = ATMO[ENV.atmo]; RAIN.was = null; } setHour(+$('hour').value);
 }
 function updateRipples() { // once a frame
-  const now = performance.now(), dt = clamp((now - (RIP.t ?? now)) / 1000, 0, .1), rain = raining(), out = !mirrorIndoors(), wet = STREET[FXS.street] || 0; RIP.t = now; if (rain !== !!RAIN.was) rainSky(rain);
+  const now = performance.now(), dt = clamp((now - (RIP.t ?? now)) / 1000, 0, .1), rain = raining(), out = !mirrorIndoors(), wet = STREET[FXS.street] || 0; RIP.t = now; RIP.roof = !out; if (rain !== !!RAIN.was) rainSky(rain);
   if (RAIN.mesh) { RAIN.k += ((rain && out ? 1 : 0) - RAIN.k) * Math.min(1, dt * 4); const f = scene.fog.color, l = .10 * night; RAIN.mesh.visible = RAIN.k > .02 || !!WATER.warm; RAIN.u.value.set(.5 * RAIN.k, f.r * 1.15 + l, f.g * 1.15 + l * .85, f.b * 1.15 + l * .7); }
   if (!RIP.N || dt <= 0) return; const p = camera.position, low = p.y - (flying ? Math.max(H(p.x, p.z), ENV.level ?? 0) : player.feet) < 40; ripMove(); const X = RIP.cx, Z = RIP.cz, L = RIP.L * .9, any = () => (Math.random() - .5) * L;
   const river = water(X, Z) > .3 || water(X + L * .45, Z) > .3 || water(X - L * .45, Z) > .3 || water(X, Z + L * .45) > .3 || water(X, Z - L * .45) > .3;
@@ -53,11 +53,6 @@ function updateRipples() { // once a frame
     if (river) { // feeding fish, and the current that breaks at the piers of the bridges
       if ((RIP.fish -= dt) < 0) { for (let i = 0; i < 8; i++) { const x = X + any(), z = Z + any(); if (water(x, z) > .8) { ripDrop(x, z, .2, .035 + .03 * Math.random()); RIP.fish = 1.2 + 3 * Math.random(); break; } } if (RIP.fish < 0) RIP.fish = .5; }
       for (const q of WATER.pierU) if (Math.abs(q.x - X) < L * .6 && Math.abs(q.y - Z) < L * .6 && Math.random() < dt * 9) { const a = Math.random() * 6.283, r = q.z + .15; ripDrop(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, .16, .012); } }
-    if (wet > .2 && !flying) {
-      if (!DRV.c && player.ground) { const s = RIP.step ||= [player.x, player.z, 1], d = Math.hypot(player.x - s[0], player.z - s[1]); if (d > .68) { s[2] = -s[2]; s[0] = player.x; s[1] = player.z; if (d < 4) ripDrop(player.x + Math.cos(player.yaw) * .13 * s[2], player.z - Math.sin(player.yaw) * .13 * s[2], .18, .04); } }
-      const roll = (key, x, z, v) => { const q = RIP.wheel.get(key); if (!q) return RIP.wheel.set(key, [x, z]); const d = Math.hypot(x - q[0], z - q[1]); if (d < .22) return; if (d < 6) for (let n = Math.min(6, Math.ceil(d / .35)), i = 1; i <= n; i++) ripDrop(q[0] + (x - q[0]) * i / n, q[1] + (z - q[1]) * i / n, .19, Math.min(.04, .012 + .003 * v)); q[0] = x; q[1] = z; };
-      const c = DRV.c?.sim && !DRV.c.sim.stub ? DRV.c.sim : null; if (c) { const e = c.axes, v = Math.hypot(c.v[0], c.v[2]); c.wheels.forEach((q, i) => { if (q.c) roll(i, c.p[0] + e[0] * q.x + e[2] * q.z, c.p[2] + e[6] * q.x + e[8] * q.z, v); }); }
-      for (const b of HIT.on) { const v = Math.hypot(b.vx, b.vz); if (v > .4) roll(b, b.x, b.z, v); } } else RIP.wheel.clear();
   }
   RIP.calm += dt; const on = RIP.calm < 9 && low; if (on) { RIP.debt = Math.min(RIP.debt + dt, .067); let n = 0; while (RIP.debt >= 1 / 30) { RIP.debt -= 1 / 30; ripStep(); n++; } if (n) ripSlope(); if (RIP.calm > 2 && RIP.top < 1e-4) RIP.calm = 1e3; } else if (RIP.on) { RIP.h.fill(0); RIP.o.fill(0); }
   RIP.on = on; const g = RIP.g.p; g.x = 1 / RIP.L; g.y = on ? 1 : 0; g.z = X; g.w = Z; if (RIP.u) RIP.u.value.set(g.x, g.y, g.z, g.w); RIP.ms += (performance.now() - now - RIP.ms) * .05;

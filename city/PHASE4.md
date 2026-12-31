@@ -1014,3 +1014,10 @@ Files: `src/kultura.js` (building, forecourt, terrace, collision, light, menu), 
 - **Measured:** no step over 8 cm along the lanes of either avenue; ground nowhere above the asphalt at 95 900 points; the last full walk over 143 side joints left 12 with a step of 12 to 36 cm, all at yard entrances, kerbs or steep side streets. Six tests; jumps in both engines without a stop.
 - **Open:** the graphics device was lost twice while loading (WebGPU); the game went on in WebGL, once with a white picture. One WebGL run of several showed black walls and streets; the same run repeated was right. Neither is explained; an unsteady processor (see R) is likely, not proven.
 - **Not done:** real traffic signs, single driveways, parking pockets.
+
+### U. Splashes from puddles instead of waves (2026-12-31)
+
+- **Waves:** wheels, struck cars and steps no longer push the surface (`src/ripple.js`). Rain, fish and the current at the bridge piers still do.
+- **Splashes** (`plumeSplash`, `plumeFeet` in `src/plume.js`): drops fly to the side in an arc, drawn out along their flight, with a little mist; more and farther with speed, and a burst when a wheel comes in. A foot throws up a few drops. Only in puddles; damp asphalt gives nothing, nor does a lawn, a slope or a street under a roof. They follow the setting Particles and need reflections on, for without them there are no puddles.
+- **Where a puddle lies** is now worked out by the same sums in both engines and on the processor (`puddleAt`, `src/mirror.js`), so puddles have moved to other places once.
+- **Checked:** both engines, 20 to 78 km/h and on foot; drops appear only while a wheel is in a puddle; six tests. One WebGL run of five came up white (see T, open); the next runs with the same steps were right.
