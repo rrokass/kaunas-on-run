@@ -1003,3 +1003,14 @@ Files: `src/kultura.js` (building, forecourt, terrace, collision, light, menu), 
 - **Read by eye:** offsets of about half a metre are possible. Shaded places, places under cars and new paint since the photograph can differ.
 - **Not done:** the hatched wedge at the eastern end (x 9840), widths of single driveways, parking pockets, the yellow marks at bus stops, signs (they cannot be seen from above).
 - **Checked:** no height step over 6 cm along the lanes of Taikos pr.; three of 7 to 8 cm at the far end of one carriageway of Savanorių pr. (`m1`, s 4711); 18 jumps in each engine without a stop; six tests.
+
+### T. Savanorių pr. compared with the national aerial photograph, levelled, and the hill (2026-12-31)
+
+- **How:** as in S, 79 cut-outs of the orthophoto (© geoportal.lt / NŽT; only looked at, none kept) along the whole avenue. What was read is in `AIR.svp` in `tools/make_prospektai.js`.
+- **Corrected:** the street up the hill was half as wide as in reality (now 13 m, the width in OpenStreetMap) and has pavements at the kerb; hatched middle lanes at six places between x 2307 and 3028; ten stop lines at their painted place; rows of rhombs; a bay at x 5031; hard shoulders, bars and a guard rail on the dual carriageway east of x 5866. The avenue now runs through the junction with Taikos pr. as the main street.
+- **Level:** the hill follows the 30 to 70 m contour lines of the national map (`KVN.svp.hill`), at most 6.8 %. Past the hill the street is evened out over some 400 m: at most 0.84 % in 10 m. The height model had a hump of 4 m at the foot of the hill; `svFoot` (`carve.js`) takes it away.
+- **Side streets:** the surface underfoot had a gap of up to 0.54 m where a side street starts (Žemaičių g.); Jeruzalės skg. ended in a strip of grass across E. Ožeškienės g.; ground and a piece of verge lay on the avenue at its other end. All three are gone.
+- **Black picture (WebGPU, `src/instance.js`):** an object whose drawing had been put off and which then left the town was counted out of the uniform buffers it shares, though it had never been counted in. three.js destroyed the buffer under the others ("parameter 1 is not of type 'GPUBuffer'") and the picture could stay black. 1180 such cases in 46 jumps; no error since.
+- **Measured:** no step over 8 cm along the lanes of either avenue; ground nowhere above the asphalt at 95 900 points; the last full walk over 143 side joints left 12 with a step of 12 to 36 cm, all at yard entrances, kerbs or steep side streets. Six tests; jumps in both engines without a stop.
+- **Open:** the graphics device was lost twice while loading (WebGPU); the game went on in WebGL, once with a white picture. One WebGL run of several showed black walls and streets; the same run repeated was right. Neither is explained; an unsteady processor (see R) is likely, not proven.
+- **Not done:** real traffic signs, single driveways, parking pockets.

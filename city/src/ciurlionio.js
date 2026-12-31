@@ -91,7 +91,7 @@ function rgLawnCut(g) { if (G.x1 < RG.x - 60 || G.x0 > RG.x + 60 || G.z1 < RG.z 
 CC.T.tx[CC.T.n - 1] = MT_.tx[0]; CC.T.tz[CC.T.n - 1] = MT_.tz[0]; BR.T.tx[0] = MT_.tx[MT_.n - 1]; BR.T.tz[0] = MT_.tz[MT_.n - 1];
 const avGrade = (x, z, h) => kvGrade(x, z, VY.grade(x, z, rgGrade(x, z, BR.grade(x, z, VT.grade(x, z, CC.grade(x, z, h))))));
 const avZone = (x, z, m = 0) => AVS.some(A => A.zone(x, z, m)) || rgZone(x, z, m), avSurf = (x, z) => { for (const A of AVS) { const v = A.surf(x, z); if (v !== null) return v; } return rgSurf(x, z); };
-const avLip = (x, z, h) => { for (const A of AVS) { const v = A.lip(x, z); if (v !== null && h < v && v - h < (A === KVN.oz ? 1.1 : .5)) return v; } return h; };
+const avLip = (x, z, h) => { let m = h; for (const A of AVS) { const v = A.lip(x, z); if (v !== null && h < v && v - h < (A === KVN.oz ? 1.1 : A === KVN.svp || A === KVN.tkp ? .8 : .5)) m = Math.max(m, v); } return m; };
 const avTrims = () => AVS.map(A => (data, key) => trimWays(data, key, (x, z, m) => A.box(x, z, (m || 0) - 60), (x, z) => A.zone(x, z), null, A.bx)), avTrimR = (data, key) => { return trimWays(data, key, (x, z, m) => rgR(x, z) < 60 + (m || 0), rgZone, null, [RG.x - 80, RG.x + 80, RG.z - 80, RG.z + 80]); };
 const avTreeSkip = (x, z) => avZone(x, z, 1.5) || VY.clear(x, z), avName = (x, z) => { if (rgR(x, z) < 50) return 'VI forto žiedas'; for (const A of AVS) if (A.zone(x, z, .5) && Math.abs(A.T.d) < 26) return A.name; return ''; };
 const avLawnY = (x, z) => { for (const A of AVS) { const v = A.lawnY(x, z); if (v !== null) return v; } return null; };

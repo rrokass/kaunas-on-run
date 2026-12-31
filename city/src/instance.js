@@ -65,6 +65,9 @@ function turnShaders() {
     if (!free && STX.on && (STX.spent > (performance.now() < WARM.all ? 9 : STX.ms) || !main && STX.owed)) { STX.late++; if (main) STX.main++; throw STX.wait; }
     const t = performance.now(), r = make.call(this, ro, y), d = performance.now() - t; STX.spent += d; STX.n++; STX.all += d; if (WARM.open && STX.log.length < 600) STX.log.push([Math.round(t), +d.toFixed(1), main ? 'main' : ro.camera.type, ro.material.type, ro.material.name || ro.object.name || ro.object.parent?.name || '', ro.object.isInstancedMesh ? 'I' : ro.object.isBatchedMesh ? 'B' : '']); return r;
   };
+  // An object that was put off and then left the town had never counted itself in for the uniforms it shares with others, yet three.js counted it out: the shared buffer was destroyed under
+  // the rest, drawing failed with "parameter 1 is not of type 'GPUBuffer'" and the picture could stay black.
+  const Bn = renderer._bindings, drop = Bn.deleteForRender; Bn.deleteForRender = function (ro) { if (this.get(ro).initialized === true) return drop.call(this, ro); STX.gone = (STX.gone || 0) + 1; this.delete(ro); };
   // only an object whose drawing is caught right here may be put off: thrown from anywhere else, the note went through the whole picture and the game stood still for good
   const f = function (...a) { const was = STX.top; STX.top = a[0]; try { return draw.apply(this, a); } catch (e) { if (e !== STX.wait) throw e; } finally { STX.top = was; } };
   if (renderer._handleObjectFunction === draw) renderer._handleObjectFunction = f; renderer._renderObjectDirect = f;

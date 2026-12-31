@@ -22,3 +22,5 @@ function carveChunk() {
   CARVE.set(key, a);
   if (CARVE.size > 90) { let far = -1, k0; for (const k of CARVE.keys()) { const kx = Math.round(k / 100000), kz = k - kx * 100000, d = Math.hypot((kx + .5) * CH - player.x, (kz + .5) * CH - player.z); if (d > far) { far = d; k0 = k; } } CARVE.delete(k0); } // drop the farthest: the ground under the player has to match the drawn one
 }
+// The foot of Savanoriu pr.: the height model has a hump of 4 m there that the town does not have; the ground is capped at the level of the street, on both sides of the place where the avenue's own surface starts
+function svFoot(x, z, h) { const dx = x - 950.55, dz = z + 104.9, t = dx * .81 - dz * .586, l = Math.abs(dx * .586 + dz * .81); if (t < -45 || t > 40 || l > 26) return h; const c = 33.38 + (t < 0 ? .02 : .022) * t; return h > c ? h - (h - c) * mpStep(-45, -25, t) * (1 - mpStep(12, 40, t)) * (1 - mpStep(10, 26, l)) : h; }

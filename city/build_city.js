@@ -120,7 +120,7 @@ rep("const l = linesM(l10), n = l.length / 2; if (n < 2) continue;", "const l = 
 rep("  for (const m of facadeMats) m.emissiveIntensity = 0.04 + 1.5 * night;", "  for (const m of facadeMats) m.emissiveIntensity = 0.04 + 1.5 * night; if (typeof GLASS_U !== 'undefined' && GLASS_U) GLASS_U.gNight.value = night; if(VBR.pool)VBR.pool.opacity=.26*night; for (const m of (window.__glow || [])) m.emissiveIntensity = 0.05 + 2.5 * night;");
 rep("    if (bridge) continue; const w = w10 / 10;", "    if (bridge || vytApproachSkip(l10)) continue; const w = w10 / 10;");
 rep("const wet = (x, z) => !flying &&", "const wet = (x, z) => !flying && !onQuay(x,z) && !Number.isFinite(aleksotasFloor(x,z)) &&");
-rep("function Hraw(x, z) {\n  const fx", "function Hbase(x, z) {\n  const fx");
+rep("function Hraw(x, z) {\n  const fx", "function Hbase(x, z) { return svFoot(x, z, Hbase0(x, z)); }\nfunction Hbase0(x, z) {\n  const fx");
 rep("const H = (x, z) => Hraw(x, z) - 3.4 * water(x, z) - castleMoat(x, z);", "const H0 = (x, z) => Hraw(x, z) - 3.4 * water(x, z) - castleMoat(x, z);\nconst H = (x, z) => { const h = H0(x, z), c = carveAt(x, z); return c < h && !rwBank(x, z) ? c : h; };");
 rep("function buildGround(lite) { // one 500 m chunk of painted, draped terrain\n", "function buildGround(lite) { // one 500 m chunk of painted, draped terrain\n  carveChunk();\n");
 rep("TGT.add(groundMesh(lite ? 25 : 60, mat));", "TGT.add(groundMesh(gridSteps[CK.level], mat));");

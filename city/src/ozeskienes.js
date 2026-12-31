@@ -44,7 +44,7 @@ KN_.oz = (() => {
 const OZ_NAME = { oz: 'E. Ožeškienės g.', jer: 'Jeruzalės skg.', sap: 'L. Sapiegos g.', mai: 'Maironio g.', don: 'K. Donelaičio g.' };
 class OzeskienesNet extends KovoNet {
   constructor() { super('oz', { title: 'E. Ožeškienės g.', names: OZ_NAME, base: ozLevel, pv: 4, extra: () => {} }); const A = new DnArea(OZ_K), Q = new DnArea(OZ_B);
-    this.poly = (x, z) => A.at(x, z); this.site = (x, z) => Q.at(x, z); this.mask = (x, z) => x > 1080 || z < -112 ? 99 : ozLaD(x, z); }
+    this.poly = (x, z) => A.at(x, z); this.site = (x, z) => Q.at(x, z); this.mask = (x, z) => z < -180 && x < 1100 ? knHyp(x - 1074, z + 199) - 12 : x > 1080 || z < -112 ? 99 : ozLaD(x, z); } // the end of Jeruzales skg. leaves Savanoriu pr. free
   mats() { return mpMats(); }
   rim(x, z) { const [s, d] = owSD(x, z); if (d < -9 && (s > 5 && s < 39 || s < -4.2 && s > -8 && d < -22)) return 0; return x > 1458 && z < -374 && ouSD(x, z)[1] < 0 && x < 1512 ? 0 : 2; } // lawns: 0; paved yards: 2
   back(x, z, off) { return MaciunoNet.prototype.back.call(this, x, z, off); }
