@@ -993,3 +993,13 @@ Files: `src/kultura.js` (building, forecourt, terrace, collision, light, menu), 
 - **Side streets** that branch within their first metres ended in a kerb; they now join the old street (145 and 103 joints; 13 and 5 with a step over 10 cm, most 26 cm; 10 without a joint).
 - **Line ends:** `.gitattributes` keeps files as they are. Git for Windows had changed line ends on a branch switch and `build_city.js` no longer found its places.
 - **Checked:** six tests, pictures at 8 places, both engines. `test-phase2.cjs` crashed inside Node itself in 3 of 7 runs with the same input (two segmentation faults, one trap) and passed in the other 4; an unsteady processor is likely (i9-14900KS, see the Windows log).
+
+### S. Taikos pr. compared with the national aerial photograph (2026-12-31)
+
+- **How:** the lines of `prospektai.json` were laid over 60 cut-outs of the newest orthophoto (© geoportal.lt / NŽT; only looked at, none kept in the project) at every mapped crossing with signals or zebra, all 21 bus stops and places between. Road edges and lanes agreed within about half a metre on straight parts. What was read is in `AIR` in `tools/make_prospektai.js`.
+- **Corrected:** 17 stop lines moved to their painted place (6 to 15 m before the crossing instead of a flat 7); one double line removed; rhombs on every lane about 19 and 38 m before a zebra, 23 and 43 m before a signalled crossing (79 rows); solid lines for the last 20 m before a zebra; dense lines beside lanes for turning, leaving and joining; hatching at four places on the middle line and on the painted median (x 4066 to 4092, 4999 to 5184), which was grass before; bays with their line at 13 bus stops; zebras with signals at x 7750 to 7775.
+- **A narrowing that does not exist (both avenues):** where a two-way street divides, both halves started on its middle line. They are now set apart by their own width (`make_prospektai.js`; on Taikos pr. at x 4064).
+- **Left-turn lanes** widen the carriageway towards the median only.
+- **Read by eye:** offsets of about half a metre are possible. Shaded places, places under cars and new paint since the photograph can differ.
+- **Not done:** the hatched wedge at the eastern end (x 9840), widths of single driveways, parking pockets, the yellow marks at bus stops, signs (they cannot be seen from above).
+- **Checked:** no height step over 6 cm along the lanes of Taikos pr.; three of 7 to 8 cm at the far end of one carriageway of Savanorių pr. (`m1`, s 4711); 18 jumps in each engine without a stop; six tests.
