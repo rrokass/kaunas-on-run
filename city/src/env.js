@@ -23,7 +23,8 @@ const EU = {
   time: envU(0), wind: envU(new THREE.Vector4(.8, .6, .35, .4)),   // direction x/z, strength, turbulence
   eye: envU(new THREE.Vector3()), foot: envU(new THREE.Vector4()), // eye position; walker x, z, feet height, strength of the trampling
   season: envU(new THREE.Vector4(0, 1, .18, 1)),                    // autumn, leaf density, dryness, grass height
-  wet: envU(.12), light: envU(new THREE.Vector3(0, 1, 0))
+  wet: envU(.12), light: envU(new THREE.Vector3(0, 1, 0)),
+  spin: envU(0)                                                     // moves the dots of a fading tree in every picture, so that mixing the pictures turns them into real transparency (calm.js)
 };
 const MIST = { x: 0, y: 21, z: 0, w: 0 }, MISTU = WEBGPU ? TX.uniform(new THREE.Vector4()) : null; // density, base height, ground haze, drift
 const windGLSL = `
@@ -50,7 +51,7 @@ function applySeason(name) {
   EU.season.value.set(s.autumn, s.leafDensity, s.grassDryness, s.grassHeightMultiplier); EU.wet.value = s.groundWetness;
 }
 applySeason(ENV.season);
-function saveEnv() { try { localStorage.setItem('kaunas.environment', JSON.stringify({ season: ENV.season, atmo: ENV.atmo, street: FXS.street, look: FXS.look, bloom: FXS.bloom, sky: HDRI.mode })); } catch {} }
+function saveEnv() { try { localStorage.setItem('kaunas.environment', JSON.stringify({ season: ENV.season, atmo: ENV.atmo, street: FXS.street, look: FXS.look, bloom: FXS.bloom, calm: FXS.calm, traffic: FXS.traffic, sky: HDRI.mode })); } catch {} }
 function setSeason(name) { applySeason(name); if (typeof VEG !== 'undefined') bakeImpostors(); saveEnv(); }
 function setAtmosphere(name) {
   ENV.a = ATMO[ENV.atmo = name]; if (ENV.a.season && ENV.season !== ENV.a.season) { setSeason(ENV.a.season); if (ENV.seasonField) ENV.seasonField.value = ENV.a.season; }

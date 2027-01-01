@@ -76,8 +76,8 @@ const BARKAVG = [[.115, .088, .064], [.15, .125, .098], [.46, .45, .42], [.235, 
 function plates(u, v, nx, ny) { // distance to the nearest crack between tall, irregular, seamless bark plates
   const x = u * nx, y = v * ny, ix = Math.floor(x), iy = Math.floor(y); let a = 9, b = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const cx = ((ix + i) % nx + nx) % nx, cy = ((iy + j) % ny + ny) % ny, d = Math.hypot(ix + i + .15 + .7 * ih(cx, cy, 621) - x, iy + j + .15 + .7 * ih(cx, cy, 622) - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
 function barkLayers() { // rgb = colour, a = height: oak furrows, smooth ridged, birch, pine plates, poplar, granite
-  const S = quality.treeQ < 2 ? 128 : 256, N = 6, out = new Uint8Array(S * S * 4 * N), srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
-  for (let l = 0; l < N; l++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+  const S = quality.treeQ < 2 ? 128 : SCAN.pic.bark ? 512 : 256, N = 6, out = new Uint8Array(S * S * 4 * N), srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
+  for (let l = SCAN.pic.bark ? 2 : 0; l < N; l++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S, o = (l * S * S + y * S + x) * 4; let h, m = 1, c = BARKAVG[l], moss = 0;
     if (l === 0) { const w = fbm(u * 4, v * 4, 4, 3, 5) * .9; h = Math.pow(Math.abs(Math.sin((u * 7 + w) * Math.PI)), .55) * (.62 + .5 * fbm(u * 10, v * 6, 10, 3, 8)); m = .42 + .95 * h; moss = clamp(fbm(u * 5, v * 3, 5, 3, 91) * 2.4 - 1.25, 0, .55); }
     else if (l === 1) { h = .55 + .55 * (fbm(u * 16, v * 3, 16, 3, 15) - .5) + .3 * (fbm(u * 6, v * 6, 6, 4, 19) - .5); m = .55 + .8 * h; moss = clamp(fbm(u * 4, v * 4, 4, 3, 93) * 2.2 - 1.25, 0, .4); }
@@ -87,6 +87,7 @@ function barkLayers() { // rgb = colour, a = height: oak furrows, smooth ridged,
     else { h = fbm(u * 6, v * 6, 6, 5, 81); m = .55 + .75 * h + .35 * (vnoise(u * 60, v * 60, 60, 83) - .5); moss = clamp(fbm(u * 3, v * 3, 3, 3, 97) * 2.6 - 1.45, 0, .5); }
     out[o] = srgb(c[0] * m * (1 - moss) + .10 * moss); out[o + 1] = srgb(c[1] * m * (1 - moss) + .15 * moss); out[o + 2] = srgb(c[2] * m * (1 - moss) + .035 * moss); out[o + 3] = 255 * clamp(h, 0, 1);
   }
+  for (const l of [0, 1]) scanLayer('bark', S, out, l * S * S * 4, BARKAVG[l].map(v => v * 1.1), .12);
   const t = new THREE.DataArrayTexture(out, S, S, N); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, quality.filtering); t.needsUpdate = true; return t;
 }
 
@@ -162,14 +163,14 @@ void vegPlace(vec3 p,vec3 n,out vec3 P,out vec3 N){
   ${WQ > 1 ? 'q+=N*aV.z*uWind.z*.055*(.25+g)*sin(uTime*7.3+aV.x*5.+dot(p,vec3(31.,17.,23.)))*step(.001,aV.z);' : ''}
   P=iA.xyz+q;
 }`;
-const IGN = 'fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))';
-const vegFragGLSL = (l, wood) => { const b = bandOf(l).map(v => v.toFixed(2)); return `varying vec4 vV;varying vec3 vI;uniform vec4 uSeason;${wood ? 'uniform mediump sampler2DArray uBark;' : 'uniform sampler2D uLeaf;'}
+const IGN = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSpin,vec2(.06711056,.00583715))))';
+const vegFragGLSL = (l, wood) => { const b = bandOf(l).map(v => v.toFixed(2)); return `varying vec4 vV;varying vec3 vI;uniform vec4 uSeason;uniform float uSpin;${wood ? 'uniform mediump sampler2DArray uBark;' : 'uniform sampler2D uLeaf;'}
 float vegKeep(){float ign=${IGN},a=smoothstep(${b[0]},${b[1]},vI.x),o=smoothstep(${b[2]},${b[3]},vI.x);return step(ign,a)*step(o,ign+.0005);}
 vec3 vegSeason(vec3 c,float drop,float tint){float l=dot(c,vec3(.4,.8,.2));vec3 a=mix(vec3(1.9,1.15,.18),vec3(1.7,.55,.12),fract(tint*7.3+drop*.35))*l;return drop<1.5?mix(c,a,uSeason.x*smoothstep(0.,.5,uSeason.x*1.15-fract(tint*3.1+drop*.25)*.55)):c;}`; };
 const LEAFGAIN = [0, .55, 1, 1.25][quality.leafTrans];
 function vegPatch(m, l, wood, tex0) { // MeshStandardMaterial and its depth twin
   const T1 = tex0.image, depth = m.isMeshDepthMaterial;
-  m.onBeforeCompile = sh => { windUniforms(sh); sh.uniforms.uEye = EU.eye; sh.uniforms.uSeason = EU.season; sh.uniforms[wood ? 'uBark' : 'uLeaf'] = { value: tex0 };
+  m.onBeforeCompile = sh => { windUniforms(sh); sh.uniforms.uEye = EU.eye; sh.uniforms.uSpin = EU.spin; sh.uniforms.uSeason = EU.season; sh.uniforms[wood ? 'uBark' : 'uLeaf'] = { value: tex0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (depth ? 'varying vec2 vUv2;' : 'varying vec2 vUv2;') + vegVertGLSL);
     const place = 'vec3 vP,vN;vegPlace(position,normal,vP,vN);vV=aV;vUv2=uv;vI=vec3(distance(uEye,iA.xyz),iB.z,0.);';
     sh.vertexShader = depth ? sh.vertexShader.replace('#include <begin_vertex>', place + 'vec3 transformed=vP;') : sh.vertexShader.replace('#include <beginnormal_vertex>', place + 'vec3 objectNormal=vN;').replace('#include <begin_vertex>', 'vec3 transformed=vP;');
@@ -196,7 +197,7 @@ const wgVegPlace = () => { // returns world position and normal nodes
   if (WQ > 1) q = q.add(N.mul(aV.z.mul(W.z).mul(.055).mul(g.add(.25)).mul(T.sin(t.mul(7.3).add(aV.x.mul(5)).add(T.dot(p, T.vec3(31, 17, 23)))))));
   return { P: iA.xyz.add(q), N, aV: T.varying(aV), dist: T.varying(EU.eye.distance(iA.xyz)), tint: T.varying(iB.z), rnd: T.varying(iA.xyz) };
 };
-const wgIgn = () => TX.fract(TX.fract(TX.dot(TX.screenCoordinate.xy, TX.vec2(.06711056, .00583715))).mul(52.9829189));
+const wgIgn = () => TX.fract(TX.fract(TX.dot(TX.screenCoordinate.xy.add(EU.spin), TX.vec2(.06711056, .00583715))).mul(52.9829189));
 const wgBand = (d, l) => { const T = TX, b = bandOf(l), ign = wgIgn(); return T.step(ign, l ? T.smoothstep(b[0], b[1], d) : T.float(1)).mul(T.step(T.smoothstep(b[2], b[3], d), ign.add(.0005))); };
 const wgSeason = (c, drop, tint) => { const T = TX, S = EU.season, l = T.dot(c, T.vec3(.4, .8, .2)), a = T.mix(T.vec3(1.9, 1.15, .18), T.vec3(1.7, .55, .12), T.fract(tint.mul(7.3).add(drop.mul(.35)))).mul(l);
   return T.select(drop.lessThan(1.5), T.mix(c, a, S.x.mul(T.smoothstep(0, .5, S.x.mul(1.15).sub(T.fract(tint.mul(3.1).add(drop.mul(.25))).mul(.55))))), c); };
@@ -249,13 +250,13 @@ function impostorPool() {
     m.colorNode = T.vec4(tx.rgb.div(T.max(raw, .08)).div(2.4).mul(tint.mul(.62).add(1.04)).mul(sh), a.mul(wgBand(d, 3))); m.normalNode = T.normalize(vN); m.alphaTest = quality.aa ? .03 : .36; m.alphaToCoverage = !!quality.aa; m.mrtNode = T.mrt({ plants: T.vec4(1) });
   } else {
     const b = bandOf(3).map(v => v.toFixed(1)); m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, side: THREE.DoubleSide, alphaTest: .36, alphaToCoverage: !!quality.aa });
-    m.onBeforeCompile = sh => { sh.uniforms.uEye = EU.eye; sh.uniforms.uImp = { value: T2 };
+    m.onBeforeCompile = sh => { sh.uniforms.uEye = EU.eye; sh.uniforms.uSpin = EU.spin; sh.uniforms.uImp = { value: T2 };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB;uniform vec3 uEye;varying vec2 vUv2;varying vec3 vI;')
         .replace('#include <beginnormal_vertex>', `vec3 vd=normalize(uEye-iA.xyz),vr=normalize(vec3(vd.z,1e-5,-vd.x)),vu=cross(vd,vr);vec3 objectNormal=vr*position.x*1.5+vu*(position.y*.9+.45)+vd*.75;
           float el=asin(clamp(vd.y,-1.,1.)),e=el<.27?0.:el<.85?1.:2.,az=mod(floor((atan(vd.x,vd.z)-iB.y)/.7853982+.5),8.);
           vUv2=vec2((az+e*8.+(position.x+.5)*.98+.01)/24.,1.-(iB.w+(.5-position.y)*.98+.01)/${rows}.);vI=vec3(distance(uEye,iA.xyz),iB.z,position.y*.35+.92);`)
         .replace('#include <begin_vertex>', 'vec3 transformed=iA.xyz+(vr*position.x*iB.x+vu*position.y)*iA.w;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUv2;varying vec3 vI;uniform sampler2D uImp;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUv2;varying vec3 vI;uniform sampler2D uImp;uniform float uSpin;')
         .replace('#include <map_fragment>', `{float ign=${IGN},ia=smoothstep(${b[0]},${b[1]},vI.x),io=smoothstep(${b[2]},${b[3]},vI.x);if(ia<ign||io>ign+.0005)discard;}vec4 tx=texture2D(uImp,vUv2);diffuseColor=vec4(tx.rgb/max(tx.a,.08)/2.4*(1.04+.62*vI.y)*vI.z,tx.a);`)
         .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
     m.customProgramCacheKey = () => 'vegimp';

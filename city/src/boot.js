@@ -3,7 +3,7 @@
 const valleyLift = d => d < 265 ? 265 - (265 - d) * .4 : d;
 async function boot() {
   try {
-    const getJ = u => geoJSON(u);
+    const getJ = u => geoJSON(u), photos = scanLoad();
     await step('Reading the hills of Kaunas…', 4);
     const bmp = await createImageBitmap(await cityAsset('terrain.png').then(r => { if (!r.ok) throw new Error('terrain.png (' + r.status + ')'); return r.blob(); }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const tc = cv(bmp.width, bmp.height), tg = tc.getContext('2d', { willReadFrequently: true }); tg.drawImage(bmp, 0, 0);
@@ -37,7 +37,7 @@ async function boot() {
       '<option value="xavier">Šv. Pranciškaus Ksavero bažnyčia</option>' +
       '<option value="soboras">Soboras</option><option value="vytautas">Vytauto Didžiojo bažnyčia</option></optgroup><optgroup label="Districts">' +
       DIST.map(d => `<option>${d.n}</option>`).join('') + '</optgroup>';
-    await step('Mixing asphalt, cobbles and plaster…', 18); makeAsphalt(); makePavers('cobble'); makePavers('tiles'); makeGroundDetail(); makeWaterNormal(); makeRoofs(); makeShopfronts();
+    await step('Mixing asphalt, cobbles and plaster…', 18); await photos; makeAsphalt(); makePavers('cobble'); makePavers('tiles'); makeGroundDetail(); makeWaterNormal(); makeRoofs(); makeShopfronts();
     await step('Shaping the valleys of the Nemunas and Neris…', 30); setG(BX0, BZ0, BX1, BZ1); buildFarGround(ov, mr); buildWater(); buildGrassBlades();
     D = { br }; buildBridges(); buildVytBridge(); buildAleksotasVP(); buildBasilica();
     await step('Drawing the city map…', 42); buildMap(ov, mr);

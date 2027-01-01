@@ -46,7 +46,7 @@ function grassTile() { // seamless 3 m square of lawn seen from above
   g.globalAlpha = 1;
   // a few clover / weed patches
   for (let i = 0; i < 40; i++) { const x = r() * S, y = r() * S; g.fillStyle = r() < 0.5 ? '#4f7a2a' : '#5c8434'; for (let k = 0; k < 6; k++) { const px = x + (r() - 0.5) * 14, py = y + (r() - 0.5) * 14; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.arc(px + ox, py + oy, 1.6 + r() * 1.6, 0, 7); g.fill(); } } }
-  return (GRASS.tex = tex(c, true, true));
+  return (GRASS.tex = tex(scanGrass(c), true, true));
 }
 function grassMask(lite) { // 1 m mask of lawn: green areas (and open land outside the centre) minus roads and water
   const W = Math.round(G.w), c = cv(W, Math.round(G.d)), g = c.getContext('2d', { willReadFrequently: true });

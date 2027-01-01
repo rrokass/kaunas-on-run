@@ -1,5 +1,5 @@
 // Store compact wall descriptors on their owning chunk. Build only visible-range groups.
-const bayLayout={plaster:[40,22,48,80],panel:[20,34,88,56],glass:[4,4,120,100],brick:[34,26,60,74],concrete:[6,40,116,34]};
+const bayLayout={plaster:[40,22,48,80],panel:[20,34,88,56],glass:[4,4,120,100],brick:[34,26,60,74],concrete:[6,40,116,34],timber:[44,34,40,62],silicate:[30,30,68,64]};
 function registerBays(cfg,x,z,g,len,tx,tz,nx,nz,sign,u,top,shop){
   if(len<2||!cfg||!(quality.rooms||quality.arch||quality.frames))return;
   const cells=CK.archCells||=new Map();
@@ -11,6 +11,7 @@ function registerBays(cfg,x,z,g,len,tx,tz,nx,nz,sign,u,top,shop){
   c.walls.push({cfg,x,z,g,len,tx,tz,nx,nz,sign,run:u*12.8,height:top-g,shop,streetBase});
 }
 function detailBay(w,batch,rooms){
+  if(w.win)return winBay(w,batch,rooms);
   const {cfg,x,z,g,len,tx,tz,nx,nz,sign,run,height,shop}=w;
   const {pos}=detailFrame(x,g,z,tx,tz,nx,nz);
   const angle=Math.atan2(-tz,tx);
@@ -26,14 +27,14 @@ function detailBay(w,batch,rooms){
     if(level>1&&len>5){
       block(.23,height*.49,.14,.088,height*.98,.095,0x6a716f);
       for(let y=.8;y<height;y+=3.1)block(.23,y,.13,.14,.06,.17,0x393e3d);
-      if(era==='timber')for(let y=.47;y<height-.4;y+=.22)block(len/2,y,.006,len,.022,.018,0x8c785f);
+      if(era==='timber')for(const a of [.09,len-.09])block(a,height/2,.02,.17,height,.06,frame);
     }
     if(era==='estate'&&level>1)for(let y=3.1;y<height-.3;y+=3.1)block(len/2,y,.008,len,.032,.024,0x74746b);
   }
   if(shop&&w.streetBase!=null){
-    const n=Math.max(1,Math.round(len/6)),pitch=len/n,start=ih(Math.round(x),Math.round(z),8)*8|0;
+    const n=Math.max(1,Math.round(len/6)),pitch=len/n,start=ih(Math.round(x),Math.round(z),8)*16|0;
     for(let i=0;i<n;i++){
-      const store=(start+(sign>0?n-1-i:i))%8,base=w.streetBase;
+      const store=(start+(sign>0?n-1-i:i))%16,base=w.streetBase;
       const at=q=>pitch*(i+.5-sign*(q/256-.5)),ink=0x343b3c;
       if(frames){
         for(const q of [16,127,188,240])block(at(q),base+1.42,.118,.086,2.38,.13,ink);
@@ -43,7 +44,7 @@ function detailBay(w,batch,rooms){
       }
       if(quality.rooms>1)for(const [a,b] of [[19,123],[131,185]]){
         const r=detailSeed(x+tx*i*pitch,z+tz*i*pitch,a);
-        rooms.add(pos,at((a+b)/2),base+.51,pitch*(b-a)/256,1.66,nx,nz,sign,([0,7].includes(store)?6:4)+(r>.5?1:0),r,.083);
+        rooms.add(pos,at((a+b)/2),base+.51,pitch*(b-a)/256,1.66,nx,nz,sign,([0,7].includes(store)?6:4)+(r>.5?1:0),r,.083,true);
       }
     }
   }
@@ -55,7 +56,7 @@ function detailBay(w,batch,rooms){
       if(y+h>height-.12)continue;
       const r=detailSeed(x+tx*u,z+tz*u,f+731);
       const kind=cfg.interior??(era==='industrial'?5:era==='modern'?1:historic?7:era==='estate'&&Math.round(u/3.2)%5===0?6:era==='interwar'?(f?4:3):0);
-      if(quality.rooms)rooms.add(pos,u,y,width,h,nx,nz,sign,kind*2+(r>.5?1:0),r);
+      if(quality.rooms)rooms.add(pos,u,y,width,h,nx,nz,sign,kind*2+(r>.5?1:0),r,undefined,kind===1||kind===5||kind===6);
       if(!frames)continue;
       block(u,y-.055,.093,width+.24,.105,.27,frame);
       block(u,y+h*.5,.076,.073,h,.074,frame);
@@ -67,15 +68,25 @@ function detailBay(w,batch,rooms){
           block(u,y+h+.149,.097,width+.37,.094,.24,frame);
           if(historic)block(u,y+h+.219,.11,.21,.19,.246,0xe3cfb2);
         }
+        if(era==='timber'&&seed*7.3%1<.5||historic&&seed*7.3%1<.18)for(const s of [-1,1]){
+          const a=u+s*(width/2+.33),c=[0x55705a,0x6e4a35,0x4c5f70,0x8a3f34][seed*31%1*4|0];
+          block(a,y+h/2,.05,.46,h+.05,.055,c);
+          for(const q of [.27,.73])block(a,y+h*q,.085,.32,h*.34,.03,frame);
+        }
         if(r<wear*.62)block(u+width*.43,y-.23,.009,.038+r*.09,.36,.019,0x857a66);
         if(frames===3&&r>.935&&style!=='glass'){
           const a=.27*sign,dx=width*.25;
           batch.box(...pos(u+dx*Math.cos(a),y+h*.32,.12+dx*Math.sin(.27)),width*.48,h*.6,.042,angle-a,0x536973);
         }
-        if(era==='interwar'&&f===1&&u>3&&u<len-3&&r<.36){
+        if((era==='interwar'||era==='house')&&f>=1&&f<4&&u>2&&u<len-2&&seed*53%1<(era==='house'?.4:.75)&&Math.abs((u+run)/3.2%3-(seed*97%3|0)-.5)<.1){
+          const t=seed*19%1,iron=0x353c3b; // one column of balconies, the railing differs from house to house
           block(u,y-.19,.52,3,.18,1.1,frame);
-          for(let j=0;j<3;j++)block(u,y+.23+j*.28,1.01,3,.045,.055,0x353c3b);
-          for(const s of [-1,1])block(u+1.47*s,y+.34,1,.05,1,.05,0x353c3b);
+          if(t<.3)for(const [a,b,v,d] of [[u,2.96,1.02,.1],[u-1.44,.1,.5,1.1],[u+1.44,.1,.5,1.1]])block(a,y+.33,v,b,.86,d,frame);
+          else{
+            for(const j of t<.6?[-.02,.82]:[.08,.34,.6,.82])block(u,y+j,1.01,3,.045,.055,t<.8?iron:0x8a6244);
+            if(t<.6)for(let j=-7;j<=7;j++)block(u+j*.2,y+.4,1.01,.028,.84,.028,iron);
+            for(const s of [-1,1]){block(u+1.47*s,y+.34,1,.05,1,.05,iron);block(u+1.47*s,y+.82,.52,.05,.045,1,iron);block(u+1.47*s,y+.3,.52,.03,.05,1,iron);}
+          }
         }
       }
     }

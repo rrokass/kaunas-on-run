@@ -1031,3 +1031,96 @@ Files: `src/kultura.js` (building, forecourt, terrace, collision, light, menu), 
 - **Car park:** ground + two decks + roof, double rows across the avenue every 16.6 m, one ramp from the ground (south end) and stacked ramps at both ends with dark roofs, all of which can be driven. The number of cars is set in `akpCars` (27 / 15 / 10 / 7.5 % of the places, more near the mall).
 - **How it works:** `akpFloor` gives the floor below the feet (voids, escalators, ramps, decks, roofs); `akpBlocked` looks up wall segments with a lower and an upper height in 4 m cells; `akpOn` marks where only these count. The shell is built with the block, the inside beside the game (steps of at most 8 ms). `AKP.group` hangs on the scene, not on the block, so it does not vanish while a finer block is built. Shelves of floors two or more away are not drawn.
 - **Check:** a flood fill on foot from the Maxima entrance reaches both sides of every door, all four floors, the three decks and every shop.
+
+### W. Underside of the S. Daukantas footbridge (2027-01-01)
+
+- The box girder and both kerbs were modelled from the start, but the faces made by `loft` (`src/daukanto.js`) were turned inwards, so they were not drawn from outside: from below one looked through the deck, and the spouts and anchor blocks hung in the air. The order of the triangles is turned round; shape, measures and materials are unchanged.
+- **Checked:** six views (from the avenue, the side, the river arm, on the deck) before and after in WebGPU, after also in WebGL; six tests.
+
+### X. S. Daukanto g. from K. Donelaičio g. to the footbridge (2027-01-01)
+
+- **Files:** `src/daukg.js` (the frame u south / v east, levels, zones), `src/daukg_items.js` (paving, trees, lamps, signals, furniture, menu), `src/daukg_houses.js` (the houses and the university). Map extract: `tools/data/daukanto_osm.json` (© OpenStreetMap contributors).
+- **Street:** one level line from Donelaičio g. over Laisvės al. and Kęstučio g. to the stairs of the bridge (largest step 2.5 cm); field of big slabs, pale band, channel of setts, side paving; two rows of clipped limes with grates, lamps, benches between planters, bins, racks, scooters, kiosk, advertising column, drinking fountain, the sculpture for Č. Sugihara (simplified), building-site hoarding.
+- **Kęstučio g. crossing:** one-way road with two lanes, cycle paths, tactile strips, bollards, signals on masts with a 40 s cycle and a countdown for people on foot. The signals are shown only: they do not steer the traffic.
+- **University (No. 28):** hall on pillars, panels, glazed ground floor, round relief with the ring of letters (the relief is a height field after the photograph, not a survey), link, wing, three flags. **Kęstučio 53 and 55** after the photographs.
+- **Estimated:** the fronts of all the houses without a photograph, storey heights, shop contents, the frame on the building site at Laisvės al. 60.
+- **Sources (looked at only):** the user's four photographs, AUTC, Kaunas architecture guide, orthophoto of geoportal.lt.
+
+### Y. The fountain of Laisvės al.: water with physics (`src/fountain.js`) (2027-01-01)
+
+- **Drops:** up to 9 000 parcels, each with place, speed and size. Weight, air drag by size (Cd .5), wind with gusts; a jet leaves as a smooth stream and breaks into unequal drops after .2 - .45 s. They meet the granite blocks, the balls (swept, so fast drops do not pass through), the rim and the paving; part stays on a block as a film and drips off its edge, the rest splashes into smaller drops.
+- **Basin:** 96 x 96 cells; waves run at sqrt(g · depth) = 1.5 m/s and turn back at the walls and drums. Each drop pushes the surface by its volume and speed and leaves foam, which spreads and fades. The floor is seen through the water at its apparent depth, shifted by the slope and brightened where a wave gathers the light (strengthened five times, otherwise too faint on this grid).
+- **Drawing:** one streak per drop, as long as it moves in the exposure, never thinner than a pixel but then fainter. Masks instead of see-through pictures (these turned dark in WebGL); thin water is left out of the WebGL occlusion pass.
+- **Cost:** 0.8 ms of script per picture close by with 5 000 - 6 000 drops; fewer beyond 45 m and 90 m, still beyond 150 m; follows the "particles" setting. Not simulated: drops meeting each other, water pressure in the pipes.
+- **Speed of both (X + Y),** a 20 s run along the street in WebGPU, 1920 x 1080, one run each: mean 21.1 ms (before 19.9), 95 % under 35.2 (33.7), pictures over 50 ms 9 (8).
+- **Checked:** pictures in WebGPU and WebGL, by day and (fountain, WebGL) by night; six tests.
+
+### Z. Step 5: photographed grain on the surfaces (`src/scan.js`, `scan/*.webp`) (2027-01-01)
+
+- **What:** eight CC0 photographs of Poly Haven (24 JPG, 18.7 MB) repacked to 2.9 MB. Painted pavings, markings and fronts stay; the photographs add what is seen from a step away. Asphalt, granite, concrete, plaster and old plaster are five layers of one texture array (tone, two slopes, 1024 px for 1 - 2.4 m); turf and forest floor replace the painted tiles of the lawn, the bark goes on all trunks that had furrowed or ridged bark (birch, pine and poplar keep the painted one).
+- **How:** world position gives the place in the picture, the pixel's own colour and lie choose the layer (dark ground asphalt, light ground granite, brick concrete, other walls plaster, here and there old). It changes tone, normal and roughness before the light falls, so sun and lamps shade it and puddles cover it. Broad stains of `noise.js` stay, its computed fine grain is replaced. Fades out between 18 and 46 m. Glass, polished and metal surfaces and green ground are left out.
+- **Settings:** "Surface noise" 2 and 3 (High, Ultra); 3 adds a second, finer look within 7 m. `?scan=0` brings the former grain back. Files missing: computed grain in the same layers (tested by blocking them).
+- **Simplified:** the layer is chosen by colour, so a dark painted wall gets granite grain and painted wood plaster grain; roughness follows the tone, the roughness photographs are not used; large stains of the photographs were filtered out, so that they do not repeat.
+- **Speed:** 20 s run along S. Daukanto g., WebGPU, 1920 x 1080, one run each: mean 22.1 ms against 21.5 with `?scan=0`, 95 % under 37.4 (36.5), pictures over 50 ms 10 (12). About 27 MB more on the graphics card. Loading time unchanged.
+- **Checked:** pictures with and without in WebGPU and WebGL, High, Ultra (WebGPU) and Medium with grain (WebGL, night); no messages in the console; six tests.
+
+### AA. Step 6: calm edges, every picture is mixed with the earlier ones (`src/calm.js`) (2027-01-01)
+
+**Problem.** The 4x smoothing (MSAA) works inside one picture only. Leaves, railings, wires, grass and far windows are thinner than a pixel, so they came and went as the camera moved.
+
+**How it works, the same in WebGL 2 and WebGPU:**
+1. The view is shifted by a different fraction of a pixel in every picture (8 places, then again).
+2. From the depth of the picture it is worked out where each surface stood in the previous picture. The car being driven has its own movement, so its body stays sharp.
+3. The earlier result is fetched from there and held within the range of colours now found around the pixel; whatever does not fit any more is dropped, so nothing leaves a trail. A tenth of the new picture is mixed in at rest, a quarter in fast movement, over 40 % in the rain (drops are in a new place every time).
+4. A light sharpening gives back the fine grain. All this happens before the bloom, so the glow is calm too.
+5. Trees that change their detail are dotted in and out. The dots now move in every picture, and the mixing turns them into real transparency.
+
+**Setting.** Graphics settings, Environment, "Calm edges": Off / On / Strong; works at once and is remembered; `?calm=Off|On|Strong` in the address. On by default, Off at Low quality.
+
+**Flicker, measured** (average change of brightness from picture to picture that is not plain movement, 1920 x 1080, High; the share of pixels that jump is in brackets):
+
+| Place | Movement | Off | On |
+|---|---|---|---|
+| S. Daukanto g., WebGPU | slow turn | 1.02 (0.93 %) | 0.49 (0.01 %) |
+| S. Daukanto g., WebGPU | walking | 2.93 (4.82 %) | 1.65 (1.59 %) |
+| Park, WebGPU | slow turn | 2.03 (2.94 %) | 0.59 (0.03 %) |
+| Park, WebGPU | walking | 4.26 (11.4 %) | 2.06 (3.55 %) |
+| S. Daukanto g., WebGL | slow turn | 1.58 (2.34 %) | 0.56 (0.01 %) |
+| Park, WebGL | walking | 4.13 (10.6 %) | 2.01 (3.05 %) |
+
+**Cost.** WebGPU, High, standing on S. Daukanto g.: 12.5 ms per picture without, 12.9 ms with (median of eight spells of 2 s each, in turn; the graphics card was also busy with another program). Three extra half-float pictures of the screen size, about 50 MB at 1920 x 1080.
+
+**Also repaired.** In WebGPU the invisible halo of an unlit street lamp wiped out the "these are leaves" mark behind it, which left a dark square in the crown.
+
+**Limits.** Only the camera and the car being driven have a known movement. Flags, fountain drops and leaves in the wind rely on step 3: single drops look a little softer. A thing that first comes into view needs a few pictures to become calm.
+
+### AB. Step 7: ordinary houses that differ from each other (`src/variety.js`)
+
+What the map gives (plan, height, pitched or flat) stays. What it does not give is chosen from the place of the house, so it is **invented, not measured**, but it is the same on every visit and at every level of detail. Houses built by hand, landmarks and churches are not touched. `?vary=0` shows the old houses, to compare.
+
+- **Roofs.** 97.3 % of the 63,696 pitched plans are cut into rectangles and each gets its own roof (gable, hip, half-hip, mansard), the lower one runs under the ridge of the higher one. Before, every house with an L or T plan had a tent with one point. Tiles, metal sheet and slate; eaves with boards, chimneys, aerials, dormers, windows in the slope, solar panels on the sunny side. The remaining crooked plans keep the simple roof. Flat roofs have vents, air conditioners and lift houses.
+- **Walls.** Two new kinds: painted boards (Žaliakalnis, Šančiai, Vilijampolė, Panemunė, Aleksotas most of all) and light silicate brick; more plaster colours; some blocks of flats have coloured end walls. Walls that ended in the middle of a window row are made higher or lower, mostly by less than 1.3 m (low walls on a slope by up to 2.5 m).
+- **Doors** with steps and a canopy on the wall nearest to a street; they do not open.
+- **Balconies.** Blocks of flats: five arrangements, four railings, glazing, curtains, washing and flowers by flat. Brick and plastered houses: one column with one of four railings.
+- **Curtains**, nets, blinds and plants for each window, drawn in the shader of the rooms (`src/rooms.js`), no extra shapes. **Shops:** sixteen fronts in place of eight, awnings of four kinds, signs that stand out from the wall. The names are general words, not real firms.
+
+Measured at 1920×1080, High, WebGPU, with another program using the card at 99–100 %. Drive of 25 s through Šančiai at 35 m/s, right after loading and again: old 9.8 / 9.7 ms, new 10.2 / 10.0 ms (median), pictures over 50 ms: old 4 / 0, new 1 / 1. An earlier pair of drives with the new houses gave 30 and 4 such pictures, the worst 495 ms, started while the card was still overloaded (6 fps); it did not happen again and the cause is not proven. Graphics memory the same (2.36 GB). The number of small boxes in view of a place in Šančiai rose from 57,000 to 90,000.
+Seen in both engines by day; at night and from the air only in WebGPU. Twice the browser gave no WebGPU and the game went on in WebGL by itself, as before this step. Traffic and people are not part of this step.
+
+### AC. Moving traffic (`src/traffic.js`, `src/traffic.json`, `../tools/make_traffic.js`) (2027-01-01)
+
+Cars drive along the lanes, stop at red lights, give way, keep their distance and mind the player. Graphics settings: **Traffic** Off / Light / Normal / Dense (0 / 18 / 34 / 54 cars within 300 m; fewer where there are few streets). `?traffic=Off` switches it off.
+
+- **Where.** Only streets whose direction is known from map files already on this disk: 627 km of lanes, 940 junctions. Nothing was downloaded, by the user's decision, so most small streets of the centre have no traffic. Dead ends of small streets, and lanes that run into something solid or climb more than one metre in three, get no cars. Made by `node tools/make_traffic.js` (10 s).
+- **Estimated.** Lanes follow the painted ones on Savanorių, Taikos, Kovo 11-osios, Vydūno, Karaliaus Mindaugo, Čiurlionio, Tunelio, Parodos and K. Donelaičio; elsewhere they come from the mapped middle line, the number of lanes and the width. Between J. Mačiūno a. and the station Vytauto pr. is taken as two lanes each way. Turning shares and the number of cars are invented. Where the map files end, cars turn round.
+- **Signals.** Every signal head drawn in the game reports its place, direction and group, so the cars obey the lamps one sees. The crossing of S. Daukanto g. has no traffic.
+- **Driving.** Distance and speed by the "intelligent driver" rule; slower in bends; priority by size of street, roundabout first, then the right-hand rule and left turns; a car that has waited long gets its turn; lane changes past slow cars; round a car left on the lane.
+- **The player.** Cars stop for a walker (nearest 2.25 m in the test) and one cannot walk through them. A hit car is pushed with its own speed, and drives on after some seconds if it still stands on its lane. A standing one can be entered with E.
+- **Lamps.** Stop lamps, at night tail lamps, headlights and a patch of light on the road: two extra draws for all cars, no new light sources.
+- **Calm edges.** The six nearest moving cars now have their own movement in `src/calm.js`; without it they were smeared.
+- **Trade-off.** No car is parked at the kerb where it would stand in a traffic lane.
+
+Measured at 1920×1080, High, in turns without and with traffic on the same page, the card 97–99 % busy with another program (median ms per picture, off / on): WebGPU Savanorių 11.2 / 10.8, Donelaičio 13.3 / 13.1, Taikos 10.0 / 11.0; WebGL 11.9 / 13.9, 16.4 / 15.4, 10.2 / 11.8. The traffic itself takes 0.3 ms of the processor. The first time cars appeared in WebGL there was one pause of 472 ms.
+
+**Limits.** In six minutes of simulated driving (one at each of six places, 34 cars) four pairs of cars touched for a moment at junctions. Queues form at VI forto žiedas. No indicators, buses, lorries or walkers. Cars farther than the six nearest can look slightly soft while moving.
+Moving at 60 m/s along Savanorių pr. (WebGPU, in turns): off 19.9 / 16.3 ms, on 17.6 / 16.1 ms; pictures over 50 ms: off 13 / 6, on 2 / 2. The order of the runs explains part of it, so this only shows that traffic adds no pauses there.

@@ -81,7 +81,7 @@ function wgBuildPost(nodes) {
   const dn = quality.ao ? denoiseNode(ao.getTextureNode(), dep, nrm, camera) : T.vec4(1);
   // AO, then the safety net against invalid pixels; stored once so bloom and the lens pass read a texture instead of re-running AO
   let lit; const lm = T.min(T.max(col.rgb.mul(T.mix(dn.r, 1, plants.r.mul(.85))), 0), 96); lit = T.convertToTexture(T.vec4(T.select(T.dot(lm, lm).greaterThanEqual(0), lm, T.vec3(0)).add(wgVolumetric(dep) || T.vec3(0)), T.select(col.a.greaterThan(1), T.min(col.a, 41), T.float(1))));
-  const sharp = lit; const bn = bloomNode(lit, WG.bloom.strength * 3, 0.55, WG.bloom.threshold), hp = wgBloomPass(WG.bloom.emitGain); bn.highPassFn = ({ input, threshold }) => hp(input, threshold); WG.bn = bn;
+  lit = wgCalm(lit, dep); const bn = bloomNode(lit, WG.bloom.strength * 3, 0.55, WG.bloom.threshold), hp = wgBloomPass(WG.bloom.emitGain); bn.highPassFn = ({ input, threshold }) => hp(input, threshold); WG.bn = bn;
   const tx = T.convertToTexture(lit.add(bn)); wgLumInit(tx);
   const L = WG.lens.uniforms, R = WG.rays.uniforms;
   const lensRays = T.Fn(() => {
@@ -128,7 +128,8 @@ function wgGlow(gp) { // lamp halos: camera-facing additive sprites (WebGPU poin
   const m = new T.SpriteNodeMaterial({ transparent: true, depthWrite: false, ...ADDLIGHT, fog: false });
   m.positionNode = pos; m.scaleNode = T.float(4.4 * Math.tan(camera.fov * Math.PI / 360));
   const a = T.pow(T.max(T.float(1).sub(T.uv().sub(0.5).length().mul(2)), 0), 2.6), vF = T.clamp(T.float(1).sub(T.cameraPosition.distance(pos).sub(150).div(400)), 0, 1);
-  m.colorNode = T.vec4(T.vec3(1, 0.78, 0.5).mul(a.mul(1.6)).mul(T.reference('value', 'float', glowMat.uniforms.uOn)).mul(vF), 1);
+  const k = a.mul(1.6).mul(T.reference('value', 'float', glowMat.uniforms.uOn)).mul(vF); // nothing is drawn where there is no light: the empty square also wiped the mark of the leaves behind it and left a dark square in the crown
+  m.colorNode = T.Fn(() => { T.If(k.lessThan(.003), () => { T.Discard(); }); return T.vec4(T.vec3(1, 0.78, 0.5).mul(k), 1); })();
   const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m); mesh.count = n; mesh.frustumCulled = false; return mesh;
 }
 

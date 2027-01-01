@@ -47,6 +47,8 @@ function bloomHour() { // strength of the blur, how bright a mirrored or sunlit 
 }
 function effectsMenu(live) {
   hdriMenu(live);
+  live('Calm edges', Object.keys(CALMS), FXS.calm, v => { FXS.calm = v; saveEnv(); });
+  live('Traffic', ['Off', 'Light', 'Normal', 'Dense'], [envQuery.get('traffic'), envSaved.traffic].find(k => ['Off', 'Light', 'Normal', 'Dense'].includes(k)) || (presetName === 'Low' ? 'Light' : 'Normal'), v => { FXS.traffic = v; TRF.first = true; saveEnv(); });
   live('Street surface', Object.keys(STREET), FXS.street, v => { FXS.street = v; saveEnv(); });
   live('Colour grading', Object.keys(LOOKS), FXS.look, v => { FXS.look = v; saveEnv(); });
   live('Bloom', Object.keys(BLOOMS), FXS.bloom, v => { FXS.bloom = v; bloomHour(); saveEnv(); });

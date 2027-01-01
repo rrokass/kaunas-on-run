@@ -1,7 +1,7 @@
 // Phase 3. Reuse facade UVs (four 3.2 x 3.1 m bays per atlas).
 const archMaterials=new Map(), archOverrides=new Map();
 const archSurface={
- brick:[.88,0],weatheredBrick:[.96,0],plaster:[.85,0],moulding:[.78,0],panel:[.87,0],concrete:[.94,0],
+ brick:[.88,0],weatheredBrick:[.96,0],plaster:[.85,0],moulding:[.78,0],panel:[.87,0],silicate:[.9,0],concrete:[.94,0],
  granite:[.51,.02],stone:[.94,0],limestone:[.81,0],tile:[.6,0],zinc:[.38,.76],rust:[.81,.28],
  paint:[.51,.19],siding:[.7,0],timber:[.88,0],glass:[.14,.04],asphalt:[.96,0],cobble:[.82,0],
  pavement:[.93,0],marking:[.54,.02]
@@ -17,9 +17,9 @@ function archMaterial(id,surface,options={}){
 }
 function archRecord(x,z,type,style,height,pitched,seed){
   const district=districtAt(x,z),id=Math.round(x*10)+'/'+Math.round(z*10)+'/'+type;
-  const old=district==='Centras'&&x<800,wood=/^(Žaliakalnis|Šančiai|Vilijampolė|Panemunė|Aleksotas)$/.test(district)&&height<9&&pitched&&seed<.52;
+  const old=district==='Centras'&&x<800;
   const era=style==='panel'?'estate':style==='glass'?'modern':style==='concrete'?'industrial':
-    old?'historic':district==='Centras'?'interwar':wood?'timber':'house';
+    style==='timber'?'timber':old?'historic':district==='Centras'?'interwar':'house';
   const condition=seed<.12?'new':seed<.34?'renovated':seed<.75?'maintained':seed<.95?'aged':'neglected';
   const cfg={id,district,style,era,condition,seed,floors:Math.floor((height+.25)/3.1),roof:pitched?'pitched':'flat',...archOverrides.get(id)};
   cfg.wear=quality.wear/3*({new:.02,renovated:.08,maintained:.29,aged:.64,neglected:.91,abandoned:1}[cfg.condition]??.3);

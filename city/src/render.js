@@ -12,7 +12,7 @@ THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
  #else
   uniform float fogNear; uniform float fogFar;
  #endif
- ${noisePars}${mirrorPars}
+ ${noisePars}${SCAN.pars || ''}${mirrorPars}
 #endif`;
 THREE.ShaderChunk.fog_fragment = `float emitK = 1.;
 #ifdef USE_FOG
@@ -56,7 +56,7 @@ function aoAdapt() { AO.cheap = true; if (WEBGPU) { if (WG.ao) WG.ao.samples.val
 if (!WEBGPU) {
 const sanitize = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=min(max(c.rgb,vec3(0.)),vec3(96.));if(!(dot(x,x)>=0.))x=vec3(0.);gl_FragColor=vec4(x,c.a>1.?min(c.a,41.):1.);}' });
-composer.insertPass(sanitize, 2); bloomGL(); volumetricGL();
+composer.insertPass(sanitize, 2); bloomGL(); volumetricGL(); calmGL();
 }
 
 // God rays: radial blur of the bright sky around the sun, occluded by whatever stands in front of it.
@@ -173,6 +173,6 @@ function updateRender(t) {
   { const n = performance.now(), d = Math.min(.2, (n - (EXP.at || n)) / 1000); EXP.at = n; EXP.k += (EXP.t - EXP.k) * (1 - Math.exp(-d / (EXP.t < EXP.k ? .12 : .3))); } // four measurements a second, followed smoothly
   renderer.toneMappingExposure = grade.uniforms.uExp.value = EXP.base * EXP.k * (quality.exposure / 100);
 }
-if (!WEBGPU) { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const bu = gtao.blendMaterial.uniforms; bu.tNear.value = a[2].depthTexture; bu.tKnown.value = gtao.normalRenderTarget.depthTexture; bu.uNF.value.set(camera.near, camera.far); const ac = gtao.camera; ac.fov = camera.fov; ac.aspect = camera.aspect; ac.near = camera.near; ac.updateProjectionMatrix(); camera.matrixWorld.decompose(ac.position, ac.quaternion, ac.scale); ac.updateMatrixWorld(true); const sv = sky.visible, cv = clouds.visible; sky.visible = false; clouds.visible = false; r0(...a); sky.visible = sv; clouds.visible = cv; }; } // keep the sky out of the occlusion pass
+if (!WEBGPU) { const r0 = gtao.render.bind(gtao); gtao.render = (...a) => { const bu = gtao.blendMaterial.uniforms; bu.tNear.value = a[2].depthTexture; bu.tKnown.value = gtao.normalRenderTarget.depthTexture; bu.uNF.value.set(camera.near, camera.far); const ac = gtao.camera; ac.fov = camera.fov; ac.aspect = camera.aspect; ac.near = camera.near; ac.updateProjectionMatrix(); if (CALM.moved) calmShift(ac); camera.matrixWorld.decompose(ac.position, ac.quaternion, ac.scale); ac.updateMatrixWorld(true); const sv = sky.visible, cv = clouds.visible; sky.visible = false; clouds.visible = false; r0(...a); sky.visible = sv; clouds.visible = cv; }; } // keep the sky out of the occlusion pass
 if (WEBGPU) wgBuildPost(WGN);
 if(quality.ao===8)aoAdapt();

@@ -27,7 +27,7 @@ const envFields={
   refraction:['Water refraction',[0,1,2,3],['Off','Basic','Enabled','Advanced']],
   terrainQ:['Terrain quality',[0,1,2,3],['Low','Medium','High','Ultra']],
   terrainTex:['Terrain textures',[256,512,1024,2048],['256','512','1K','2K']],
-  noise:['Surface noise',[0,1,2,3],['Off','Broad patches','Patches and grain','Fine grain']],
+  noise:['Surface noise',[0,1,2,3],['Off','Broad patches','Photographed grain','Photographed, finest']],
   softShadow:['Soft shadows',[0,1,2,3],['Off','Basic','High','Ultra']],
   vegShadow:['Vegetation shadows',[0,1,2,3],['Off','Limited','Enabled','Enhanced']],
   scatter:['Atmosphere quality',[0,1,2,3],['Basic','Medium','High','Ultra']],

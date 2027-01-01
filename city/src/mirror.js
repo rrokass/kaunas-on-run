@@ -93,7 +93,7 @@ const WETN = WEBGPU && MIR.q ? (() => { const T = TX, U = MIR.u, P = T.positionW
 if (WETN) { // the material steps of three that the wet street changes: see the GLSL above
   const T = TX, S = T.MeshStandardNodeMaterial.prototype, v = S.setupVariants, n = S.setupNormal, L = T.PhysicalLightingModel.prototype, a = L.ambientOcclusion;
   S.setupVariants = function (b) { v.call(this, b); if (!wetOk(this)) return; const w = WETN, k = MIR.u.p.x, dry = T.roughness.toVar(); T.roughness.assign(T.mix(T.mix(dry, T.min(dry, .2), w.x.mul(w.w).mul(T.smoothstep(.08, .55, k))), .0525, w.x.mul(w.y))); };
-  S.setupNormal = function (b) { const o = n.call(this, b); return wetOk(this) && (this.normalMap || this.normalNode) ? T.mix(o, T.normalViewGeometry, WETN.x.mul(WETN.y).mul(.95)).sub(wgRipView(WETN.x.mul(WETN.y).mul(2))).normalize() : o; };
+  S.setupNormal = function (b) { const o = n.call(this, b); return wetOk(this) && (this.normalMap || this.normalNode || SCAN.on && this.userData?.surfNoise) ? T.mix(o, T.normalViewGeometry, WETN.x.mul(WETN.y).mul(.95)).sub(wgRipView(WETN.x.mul(WETN.y).mul(2))).normalize() : o; };
   L.ambientOcclusion = function (b) { a.call(this, b); if (wetOk(b.material)) b.context.reflectedLight.indirectSpecular.mulAssign(T.float(1).sub(WETN.x.mul(T.max(WETN.y, WETN.z)))); };
 }
 const wgRipView = k => { const T = TX; if (!RIP.N) return T.vec3(0); const g = wgRip(T.positionWorld.xz).mul(k); return T.cameraViewMatrix.mul(T.vec4(g.x, 0, g.y, 0)).xyz; };
